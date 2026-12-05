@@ -2,7 +2,7 @@
 
 import { Hono } from "hono";
 import { fail } from "./http.js";
-import { accessPolicy } from "./security.js";
+import { accessPolicy, assetPolicy } from "./security.js";
 import { registerUserService } from "../service/user-service.js";
 import { registerFileService } from "../service/file-service.js";
 import { registerShareService } from "../service/share-service.js";
@@ -20,6 +20,8 @@ api.notFound((c) => fail(c, 404, "接口不存在"));
 
 const app = new Hono();
 
+// 静态资源先经过白名单策略，命中后由 ASSETS 绑定直接返回
+app.use("*", assetPolicy);
 app.route("/api", api);
 
 app.onError((error, c) => {

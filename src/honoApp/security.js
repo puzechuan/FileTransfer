@@ -16,6 +16,20 @@ export const PUBLIC_ROUTES = [
 	{ method: "GET", pattern: /^\/api\/shares\/[^/]+\/download$/ },
 ];
 
+// public/ 目录下允许匿名访问的前端资源。
+// /api/*.js 是前端 API 模块，与后端 /api/* JSON 接口通过 .js 后缀区分。
+export const PUBLIC_ASSET_ROUTES = [
+	/^\/$/,
+	/^\/index\.html$/,
+	/^\/styles\.css$/,
+	/^\/app\.js$/,
+	/^\/api\/[A-Za-z0-9_-]+\.js$/,
+];
+
+export function isPublicAsset(pathname) {
+	return PUBLIC_ASSET_ROUTES.some((pattern) => pattern.test(pathname));
+}
+
 function getCookie(request, name) {
 	const raw = request.headers.get("cookie");
 	if (!raw) return null;
@@ -81,4 +95,13 @@ export async function accessPolicy(c, next) {
 	if (!userId) return fail(c, 401, "请先登录");
 	c.set("userId", userId);
 	await next();
+}
+
+// 静态资源放行策略：命中白名单的 GET/HEAD 请求直接交给 ASSETS 绑定处理。
+export async function assetPolicy(c, next) {
+	const method = c.req.method;
+	if (method !== "GET" && method !== "HEAD") return next();
+	const pathname = new URL(c.req.url).pathname;
+	if (!isPublicAsset(pathname)) return next();
+	return c.env.ASSETS.fetch(c.req.raw);
 }

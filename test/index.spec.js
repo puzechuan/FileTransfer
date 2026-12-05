@@ -47,6 +47,22 @@ async function createShare(cookie, fileId, options) {
 }
 
 describe("闪传系统 API", () => {
+	it("public 资源通过 ASSETS 白名单放行", async () => {
+		const index = await SELF.fetch("http://example.com/");
+		expect(index.status).toBe(200);
+		expect(index.headers.get("content-type")).toContain("text/html");
+
+		const module = await SELF.fetch("http://example.com/api/user-api.js");
+		expect(module.status).toBe(200);
+		expect(module.headers.get("content-type")).toContain("text/javascript");
+
+		const blocked = await SELF.fetch("http://example.com/secret.txt");
+		expect(blocked.status).toBe(404);
+
+		const privateApi = await SELF.fetch("http://example.com/api/secret.txt");
+		expect(privateApi.status).toBe(401);
+	});
+
 	it("未登录时拒绝访问文件列表", async () => {
 		const response = await SELF.fetch("http://example.com/api/files");
 		expect(response.status).toBe(401);
