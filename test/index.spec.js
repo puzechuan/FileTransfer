@@ -62,21 +62,23 @@ async function createShare(cookie, fileId, options) {
 }
 
 describe("闪传系统 API", () => {
-	it("public 资源通过 ASSETS 白名单放行", async () => {
-		const index = await SELF.fetch("http://example.com/");
-		expect(index.status).toBe(200);
-		expect(index.headers.get("content-type")).toContain("text/html");
+	it("未初始化管理员时页面跳转到 /init，静态资源正常放行", async () => {
+		const index = await SELF.fetch("http://example.com/", { redirect: "manual" });
+		expect(index.status).toBe(302);
+		expect(index.headers.get("location")).toBe("http://example.com/init");
 
-		const consolePage = await SELF.fetch("http://example.com/console");
-		expect(consolePage.status).toBe(200);
-		expect(consolePage.headers.get("content-type")).toContain("text/html");
+		const consolePage = await SELF.fetch("http://example.com/console", {
+			redirect: "manual",
+		});
+		expect(consolePage.status).toBe(302);
+		expect(consolePage.headers.get("location")).toBe("http://example.com/init");
 
 		const initPage = await SELF.fetch("http://example.com/init");
 		expect(initPage.status).toBe(200);
 		expect(initPage.headers.get("content-type")).toContain("text/html");
 
 		// 分目录后的静态资源：html/、js/、css/，前端 API 模块仍在 api/
-		const htmlFile = await SELF.fetch("http://example.com/html/index.html");
+		const htmlFile = await SELF.fetch("http://example.com/html/init.html");
 		expect(htmlFile.status).toBe(200);
 		expect(htmlFile.headers.get("content-type")).toContain("text/html");
 
@@ -201,6 +203,14 @@ describe("闪传系统 API", () => {
 		});
 		expect(initPageAfter.status).toBe(302);
 		expect(initPageAfter.headers.get("location")).toBe("http://example.com/");
+
+		// 管理员就绪后，首页和控制台正常返回页面
+		const home = await SELF.fetch("http://example.com/");
+		expect(home.status).toBe(200);
+		expect(home.headers.get("content-type")).toContain("text/html");
+
+		const consoleAfter = await SELF.fetch("http://example.com/console");
+		expect(consoleAfter.status).toBe(200);
 
 		const again = await initializeAdmin(`admin2_${crypto.randomUUID().slice(0, 8)}`);
 		expect(again.response.status).toBe(409);

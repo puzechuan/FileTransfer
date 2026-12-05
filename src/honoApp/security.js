@@ -138,15 +138,35 @@ export async function assetPolicy(c, next) {
 	const assetPath = resolveAssetPath(pathname);
 	if (!assetPath) return next();
 
-	// 管理员创建完成后，初始化页面不再允许访问
-	if (assetPath === INIT_PAGE_ASSET) {
-		const admin = await c.env.DB.prepare(
-			"SELECT id FROM users WHERE is_admin = 1 LIMIT 1",
-		).first();
-		if (admin) return Response.redirect(new URL("/", c.req.url).toString(), 302);
+	// 页面请求需要按管理员初始化状态分流
+	if (assetPath.endsWith(".html")) {
+		const initialized = await hasAdmin(c);
+		// 管理员创建完成后，初始化页面不再允许访问
+		if (assetPath === INIT_PAGE_ASSET) {
+			if (initialized) return redirectTo(c, "/");
+			return serveAsset(c, assetPath);
+		}
+		// 还没有管理员时，任何页面都先把用户引导到初始化页
+		if (!initialized) return redirectTo(c, "/init");
 	}
 
 	return serveAsset(c, assetPath);
+}
+
+async function hasAdmin(c) {
+	try {
+		const row = await c.env.DB.prepare(
+			"SELECT id FROM users WHERE is_admin = 1 LIMIT 1",
+		).first();
+		return Boolean(row);
+	} catch {
+		// 数据库尚未就绪时不阻塞页面访问，由初始化页兜底
+		return false;
+	}
+}
+
+function redirectTo(c, pathname) {
+	return Response.redirect(new URL(pathname, c.req.url).toString(), 302);
 }
 
 // 把请求重写到实际静态资源路径后交给 ASSETS 绑定。
