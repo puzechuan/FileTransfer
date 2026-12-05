@@ -318,7 +318,10 @@ async function boot() {
 	$("#consoleApp").classList.remove("hidden");
 
 	if (state.user.is_admin) {
-		document.querySelectorAll(".admin-only").forEach((el) => el.classList.remove("hidden"));
+		// 只显示管理员标签页按钮；面板本身仍由 switchTab 控制，避免刷新时全部展开
+		document.querySelectorAll(".console-tabs .admin-only").forEach((el) => {
+			el.classList.remove("hidden");
+		});
 		await loadUsers();
 		await loadRegistrationSetting();
 	}
