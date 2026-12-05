@@ -17,25 +17,37 @@ export const PUBLIC_ROUTES = [
 	{ method: "GET", pattern: /^\/api\/shares\/[^/]+\/download$/ },
 ];
 
-// public/ 目录下允许匿名访问的前端资源。
-// /api/*.js 是前端 API 模块，与后端 /api/* JSON 接口通过 .js 后缀区分。
+// public/ 目录下的前端资源按类型分目录存放：
+//   public/html/*.html、public/js/*.js（含 js/api/*.js）、public/css/*.css
+// 页面路径保持友好别名（/、/console、/init），内部映射到 html/ 下的实际文件。
+export const PAGE_ASSETS = new Map([
+	["/", "/html/index.html"],
+	["/index.html", "/html/index.html"],
+	["/console", "/html/console.html"],
+	["/console.html", "/html/console.html"],
+	["/init", "/html/init.html"],
+	["/init.html", "/html/init.html"],
+]);
+
+const INIT_PAGE_ASSET = "/html/init.html";
+
+// 允许匿名访问的静态资源白名单。
+// /js/api/*.js 是前端 API 模块，与后端 /api/* JSON 接口用目录区分，互不冲突。
 export const PUBLIC_ASSET_ROUTES = [
-	/^\/$/,
-	/^\/index\.html$/,
-	/^\/styles\.css$/,
-	/^\/app\.js$/,
-	/^\/console$/,
-	/^\/console\.html$/,
-	/^\/console\.js$/,
-	/^\/console\.css$/,
-	/^\/init$/,
-	/^\/init\.html$/,
-	/^\/init\.js$/,
-	/^\/api\/[A-Za-z0-9_-]+\.js$/,
+	/^\/html\/[A-Za-z0-9_-]+\.html$/,
+	/^\/js\/[A-Za-z0-9_/-]+\.js$/,
+	/^\/css\/[A-Za-z0-9_-]+\.css$/,
 ];
 
 export function isPublicAsset(pathname) {
 	return PUBLIC_ASSET_ROUTES.some((pattern) => pattern.test(pathname));
+}
+
+// 解析请求路径对应的静态资源路径；非白名单资源返回 null。
+export function resolveAssetPath(pathname) {
+	const page = PAGE_ASSETS.get(pathname);
+	if (page) return page;
+	return isPublicAsset(pathname) ? pathname : null;
 }
 
 function getCookie(request, name) {
@@ -122,15 +134,29 @@ export async function assetPolicy(c, next) {
 	const method = c.req.method;
 	if (method !== "GET" && method !== "HEAD") return next();
 	const pathname = new URL(c.req.url).pathname;
+	const assetPath = resolveAssetPath(pathname);
+	if (!assetPath) return next();
 
 	// 管理员创建完成后，初始化页面不再允许访问
-	if (pathname === "/init" || pathname === "/init.html") {
+	if (assetPath === INIT_PAGE_ASSET) {
 		const admin = await c.env.DB.prepare(
 			"SELECT id FROM users WHERE is_admin = 1 LIMIT 1",
 		).first();
 		if (admin) return Response.redirect(new URL("/", c.req.url).toString(), 302);
 	}
 
-	if (!isPublicAsset(pathname)) return next();
-	return c.env.ASSETS.fetch(c.req.raw);
+	return serveAsset(c, assetPath);
+}
+
+// 把请求重写到实际静态资源路径后交给 ASSETS 绑定。
+function serveAsset(c, assetPath) {
+	const url = new URL(c.req.url);
+	url.pathname = assetPath;
+	url.search = "";
+	return c.env.ASSETS.fetch(
+		new Request(url.toString(), {
+			method: c.req.method,
+			headers: c.req.raw.headers,
+		}),
+	);
 }

@@ -15,11 +15,13 @@
 		"ADMIN_REGISTRATION_KEY": "9011cf597fc89e5ba952ee44553a750b47cc3c593ded5f786de5da7c7a6e1fe7"
 	},
 	"assets": {
-		// The path to the directory containing the `index.html` file to be served at `/`
+		// 静态资源根目录：html/、js/、css/ 三类资源分目录存放
 		"directory": "./public",
 		// 让静态资源请求先经过 Worker，由 security.js 的白名单通过 ASSETS 放行
 		"binding": "ASSETS",
-		"run_worker_first": true
+		"run_worker_first": true,
+		// 关闭自动 html 处理：/html/index.html 直接命中文件，不产生 307 重定向到 /html/index
+		"html_handling": "none"
 	},
 	/**
 	 * Bindings used by the file transfer app.

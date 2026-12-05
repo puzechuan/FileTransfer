@@ -75,9 +75,26 @@ describe("闪传系统 API", () => {
 		expect(initPage.status).toBe(200);
 		expect(initPage.headers.get("content-type")).toContain("text/html");
 
-		const module = await SELF.fetch("http://example.com/api/user-api.js");
+		// 分目录后的静态资源：html/、js/、css/
+		const htmlFile = await SELF.fetch("http://example.com/html/index.html");
+		expect(htmlFile.status).toBe(200);
+		expect(htmlFile.headers.get("content-type")).toContain("text/html");
+
+		const script = await SELF.fetch("http://example.com/js/app.js");
+		expect(script.status).toBe(200);
+		expect(script.headers.get("content-type")).toContain("text/javascript");
+
+		const style = await SELF.fetch("http://example.com/css/styles.css");
+		expect(style.status).toBe(200);
+		expect(style.headers.get("content-type")).toContain("text/css");
+
+		const module = await SELF.fetch("http://example.com/js/api/user-api.js");
 		expect(module.status).toBe(200);
 		expect(module.headers.get("content-type")).toContain("text/javascript");
+
+		// 旧的扁平路径不再放行
+		const legacy = await SELF.fetch("http://example.com/app.js");
+		expect(legacy.status).toBe(404);
 
 		const blocked = await SELF.fetch("http://example.com/secret.txt");
 		expect(blocked.status).toBe(404);

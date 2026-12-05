@@ -84,7 +84,7 @@ function renderAccount() {
 	if (state.user) {
 		el.innerHTML = `
 			<span>你好，<strong>${escapeHtml(state.user.username)}</strong></span>
-			<a class="btn ghost" href="/console.html">控制台</a>
+			<a class="btn ghost" href="/console">控制台</a>
 			<button type="button" id="logoutBtn" class="btn ghost">退出</button>
 		`;
 	} else {
