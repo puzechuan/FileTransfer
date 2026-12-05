@@ -1,11 +1,11 @@
-import { getMe, login, register, logout } from "./api/user-api.js";
-import { listFiles, deleteFile, uploadFile as uploadFileRequest } from "./api/file-api.js";
+import { getMe, login, register, logout } from "../api/user-api.js";
+import { listFiles, deleteFile, uploadFile as uploadFileRequest } from "../api/file-api.js";
 import {
 	createShare,
 	getShareInfo,
 	revokeShare,
 	downloadSharedFile as downloadSharedBlob,
-} from "./api/share-api.js";
+} from "../api/share-api.js";
 
 const $ = (selector) => document.querySelector(selector);
 

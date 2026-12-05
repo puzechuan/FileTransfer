@@ -1,4 +1,4 @@
-import { initializeAdmin } from "./api/admin-api.js";
+import { initializeAdmin } from "../api/admin-api.js";
 
 const $ = (selector) => document.querySelector(selector);
 

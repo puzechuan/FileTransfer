@@ -75,7 +75,7 @@ describe("闪传系统 API", () => {
 		expect(initPage.status).toBe(200);
 		expect(initPage.headers.get("content-type")).toContain("text/html");
 
-		// 分目录后的静态资源：html/、js/、css/
+		// 分目录后的静态资源：html/、js/、css/，前端 API 模块仍在 api/
 		const htmlFile = await SELF.fetch("http://example.com/html/index.html");
 		expect(htmlFile.status).toBe(200);
 		expect(htmlFile.headers.get("content-type")).toContain("text/html");
@@ -88,7 +88,7 @@ describe("闪传系统 API", () => {
 		expect(style.status).toBe(200);
 		expect(style.headers.get("content-type")).toContain("text/css");
 
-		const module = await SELF.fetch("http://example.com/js/api/user-api.js");
+		const module = await SELF.fetch("http://example.com/api/user-api.js");
 		expect(module.status).toBe(200);
 		expect(module.headers.get("content-type")).toContain("text/javascript");
 

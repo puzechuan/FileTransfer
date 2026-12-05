@@ -18,7 +18,7 @@ export const PUBLIC_ROUTES = [
 ];
 
 // public/ 目录下的前端资源按类型分目录存放：
-//   public/html/*.html、public/js/*.js（含 js/api/*.js）、public/css/*.css
+//   public/html/*.html、public/js/*.js、public/css/*.css、public/api/*.js（前端 API 模块）
 // 页面路径保持友好别名（/、/console、/init），内部映射到 html/ 下的实际文件。
 export const PAGE_ASSETS = new Map([
 	["/", "/html/index.html"],
@@ -32,10 +32,11 @@ export const PAGE_ASSETS = new Map([
 const INIT_PAGE_ASSET = "/html/init.html";
 
 // 允许匿名访问的静态资源白名单。
-// /js/api/*.js 是前端 API 模块，与后端 /api/* JSON 接口用目录区分，互不冲突。
+// /api/*.js 是前端 API 模块，与后端 /api/* JSON 接口通过 .js 后缀区分。
 export const PUBLIC_ASSET_ROUTES = [
 	/^\/html\/[A-Za-z0-9_-]+\.html$/,
-	/^\/js\/[A-Za-z0-9_/-]+\.js$/,
+	/^\/js\/[A-Za-z0-9_-]+\.js$/,
+	/^\/api\/[A-Za-z0-9_-]+\.js$/,
 	/^\/css\/[A-Za-z0-9_-]+\.css$/,
 ];
 

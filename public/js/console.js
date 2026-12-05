@@ -1,13 +1,13 @@
-import { getMe, logout, changePassword } from "./api/user-api.js";
-import { listFiles, deleteFile } from "./api/file-api.js";
-import { createShare, revokeShare } from "./api/share-api.js";
+import { getMe, logout, changePassword } from "../api/user-api.js";
+import { listFiles, deleteFile } from "../api/file-api.js";
+import { createShare, revokeShare } from "../api/share-api.js";
 import {
 	listUsers,
 	setUserAdmin,
 	deleteUser,
 	getRegistrationEnabled,
 	setRegistrationEnabled,
-} from "./api/admin-api.js";
+} from "../api/admin-api.js";
 
 const $ = (selector) => document.querySelector(selector);
 
