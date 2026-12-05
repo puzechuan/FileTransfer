@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="zh-CN">
+	<head>
+		<meta charset="UTF-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+		<meta name="theme-color" content="#ffffff" />
+		<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0,0,64,64'%3E%3Crect width='64' height='64' rx='20' fill='%23111111'/%3E%3Cpath d='M36,8L16,36h12l-3,20L47,28H33z' fill='%23ffffff' stroke='%23ffffff' stroke-width='3' stroke-linejoin='round'/%3E%3C/svg%3E" />
+		<title>登录 · 闪传</title>
+		<link rel="stylesheet" href="/css/styles.css" />
+	</head>
+	<body>
+		<div class="backdrop" aria-hidden="true"></div>
+
+		<header class="topbar">
+			<div class="brand">
+				<span class="brand-mark" aria-hidden="true">
+					<svg viewBox="0 0 64 64" width="26" height="26" focusable="false">
+						<path d="M36 8 16 36h12l-3 20 22-28H33z" fill="currentColor" stroke="currentColor" stroke-width="3" stroke-linejoin="round" />
+					</svg>
+				</span>
+				<div>
+					<strong>闪传</strong>
+					<small>Cloudflare R2 文件快传</small>
+				</div>
+			</div>
+			<div class="account"></div>
+		</header>
+
+		<main class="container">
+			<section class="auth-wrap">
+				<div class="auth-card card">
+					<h1>登录闪传</h1>
+					<p class="muted">登录后即可上传、管理并分享文件。</p>
+
+					<div id="authNotice" class="notice hidden"></div>
+
+					<form id="loginForm" autocomplete="on">
+						<label>
+							<span>用户名</span>
+							<input id="username" name="username" autocomplete="username" placeholder="3-32 位字母、数字、_ 或 -" required />
+						</label>
+						<label>
+							<span>密码</span>
+							<input id="password" name="password" type="password" autocomplete="current-password" placeholder="至少 8 位" required />
+						</label>
+						<button id="loginSubmit" type="submit" class="btn primary block">登录</button>
+					</form>
+
+					<p class="auth-alt">还没有账号？<a class="link" href="/register">注册新账号</a></p>
+					<p class="fine-print">私有部署 · 文件保存在 Cloudflare R2 · 分享链接可设置过期与次数限制</p>
+				</div>
+			</section>
+		</main>
+
+		<div id="toast" class="toast hidden" role="status"></div>
+		<script type="module" src="/js/login.js"></script>
+	</body>
+</html>

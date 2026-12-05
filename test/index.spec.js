@@ -77,6 +77,13 @@ describe("闪传系统 API", () => {
 		expect(initPage.status).toBe(200);
 		expect(initPage.headers.get("content-type")).toContain("text/html");
 
+		// 管理员未初始化时，登录/注册页也先引导到初始化页
+		const loginBeforeInit = await SELF.fetch("http://example.com/login", {
+			redirect: "manual",
+		});
+		expect(loginBeforeInit.status).toBe(302);
+		expect(loginBeforeInit.headers.get("location")).toBe("http://example.com/init");
+
 		// 分目录后的静态资源：html/、js/、css/，前端 API 模块仍在 api/
 		const htmlFile = await SELF.fetch("http://example.com/html/init.html");
 		expect(htmlFile.status).toBe(200);
@@ -211,6 +218,23 @@ describe("闪传系统 API", () => {
 
 		const consoleAfter = await SELF.fetch("http://example.com/console");
 		expect(consoleAfter.status).toBe(200);
+
+		// 登录页与注册页是独立页面
+		const loginPage = await SELF.fetch("http://example.com/login");
+		expect(loginPage.status).toBe(200);
+		expect(loginPage.headers.get("content-type")).toContain("text/html");
+
+		const registerPage = await SELF.fetch("http://example.com/register");
+		expect(registerPage.status).toBe(200);
+		expect(registerPage.headers.get("content-type")).toContain("text/html");
+
+		// 已登录用户访问登录页直接回首页
+		const loginWhenSignedIn = await SELF.fetch("http://example.com/login", {
+			headers: { cookie: adminCookie },
+			redirect: "manual",
+		});
+		expect(loginWhenSignedIn.status).toBe(302);
+		expect(loginWhenSignedIn.headers.get("location")).toBe("http://example.com/");
 
 		const again = await initializeAdmin(`admin2_${crypto.randomUUID().slice(0, 8)}`);
 		expect(again.response.status).toBe(409);

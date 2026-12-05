@@ -1,4 +1,4 @@
-import { getMe, login, register, logout } from "../api/user-api.js";
+import { getMe, logout } from "../api/user-api.js";
 import { listFiles, deleteFile, uploadFile as uploadFileRequest } from "../api/file-api.js";
 import {
 	createShare,
@@ -15,8 +15,16 @@ const state = {
 	token: null,
 	shareInfo: null,
 	uploadFile: null,
-	authMode: "login",
 };
+
+// 登录页/注册页是独立页面，这里只负责把未登录用户送过去
+function loginUrl(next = location.pathname + location.hash) {
+	return `/login?next=${encodeURIComponent(next)}`;
+}
+
+function goLogin(next) {
+	location.replace(loginUrl(next));
+}
 
 function escapeHtml(value) {
 	return String(value ?? "")
@@ -88,38 +96,14 @@ function renderAccount() {
 			<button type="button" id="logoutBtn" class="btn ghost">退出</button>
 		`;
 	} else {
-		el.innerHTML = `<span>未登录</span>`;
+		el.innerHTML = `<a class="btn ghost" href="/login">登录</a>`;
 	}
 }
 
 function showOnly(id) {
-	["authView", "appView", "shareView"].forEach((name) => {
+	["appView", "shareView"].forEach((name) => {
 		$("#" + name).classList.toggle("hidden", name !== id);
 	});
-}
-
-function setAuthMode(mode) {
-	state.authMode = mode;
-	document.querySelectorAll(".tab").forEach((tab) => {
-		tab.classList.toggle("active", tab.dataset.mode === mode);
-	});
-	const registering = mode === "register";
-	$("#inviteField").classList.toggle("hidden", !registering);
-	$("#password").autocomplete = registering ? "new-password" : "current-password";
-	$("#authSubmit").textContent = registering ? "注册并登录" : "登录";
-	$("#authTitle").textContent = registering ? "创建账号" : "登录闪传";
-	$("#authSubtitle").textContent = registering
-		? "需要邀请码才能注册私有账号。"
-		: "登录后即可上传、管理并分享文件。";
-	$("#authNotice").classList.add("hidden");
-}
-
-function showAuthView(message) {
-	showOnly("authView");
-	if (message) {
-		$("#authNotice").textContent = message;
-		$("#authNotice").classList.remove("hidden");
-	}
 }
 
 async function showAppView() {
@@ -137,7 +121,7 @@ async function route() {
 	state.token = null;
 	state.shareInfo = null;
 	if (state.user) await showAppView();
-	else showAuthView();
+	else goLogin();
 }
 
 async function loadFiles() {
@@ -149,7 +133,7 @@ async function loadFiles() {
 		if (error.status === 401) {
 			state.user = null;
 			renderAccount();
-			showAuthView("登录已失效，请重新登录。");
+			goLogin();
 		} else {
 			toast(error.message, "error");
 		}
@@ -270,7 +254,8 @@ async function showShareView() {
 		renderShareCard();
 	} catch (error) {
 		if (error.status === 401 && !state.user) {
-			showAuthView("该分享链接需要登录后访问，请先登录。");
+			// 需要登录才能访问的分享链接，登录后回到这个分享页
+			goLogin(`/${location.hash}`);
 			return;
 		}
 		card.innerHTML = `
@@ -338,34 +323,7 @@ async function boot() {
 	await route();
 }
 
-// 事件绑定
-document.querySelectorAll(".tab").forEach((tab) => {
-	tab.addEventListener("click", () => setAuthMode(tab.dataset.mode));
-});
-
-$("#authForm").addEventListener("submit", async (event) => {
-	event.preventDefault();
-	const button = $("#authSubmit");
-	button.disabled = true;
-	try {
-		const payload = {
-			username: $("#username").value.trim(),
-			password: $("#password").value,
-		};
-		if (state.authMode === "register") payload.inviteCode = $("#inviteCode").value.trim();
-		const data =
-			state.authMode === "register" ? await register(payload) : await login(payload);
-		state.user = data.user;
-		$("#password").value = "";
-		$("#inviteCode").value = "";
-		renderAccount();
-		await route();
-	} catch (error) {
-		toast(error.message, "error");
-	} finally {
-		button.disabled = false;
-	}
-});
+// 登录/注册已抽离为独立页面（/login、/register），这里不再处理表单
 
 document.addEventListener("click", async (event) => {
 	const target = event.target;
@@ -379,7 +337,7 @@ document.addEventListener("click", async (event) => {
 		state.user = null;
 		state.files = [];
 		renderAccount();
-		await route();
+		location.replace("/login");
 		return;
 	}
 

@@ -19,10 +19,14 @@ export const PUBLIC_ROUTES = [
 
 // public/ 目录下的前端资源按类型分目录存放：
 //   public/html/*.html、public/js/*.js、public/css/*.css、public/api/*.js（前端 API 模块）
-// 页面路径保持友好别名（/、/console、/init），内部映射到 html/ 下的实际文件。
+// 页面路径保持友好别名（/、/login、/register、/console、/init），内部映射到 html/ 下的实际文件。
 export const PAGE_ASSETS = new Map([
 	["/", "/html/index.html"],
 	["/index.html", "/html/index.html"],
+	["/login", "/html/login.html"],
+	["/login.html", "/html/login.html"],
+	["/register", "/html/register.html"],
+	["/register.html", "/html/register.html"],
 	["/console", "/html/console.html"],
 	["/console.html", "/html/console.html"],
 	["/init", "/html/init.html"],
@@ -30,6 +34,9 @@ export const PAGE_ASSETS = new Map([
 ]);
 
 const INIT_PAGE_ASSET = "/html/init.html";
+
+// 登录后才能访问会跳走的页面：已登录用户不必再看登录/注册页
+const AUTH_PAGES = new Set(["/html/login.html", "/html/register.html"]);
 
 // 允许匿名访问的静态资源白名单。
 // /api/*.js 是前端 API 模块，与后端 /api/* JSON 接口通过 .js 后缀区分。
@@ -141,13 +148,17 @@ export async function assetPolicy(c, next) {
 	// 页面请求需要按管理员初始化状态分流
 	if (assetPath.endsWith(".html")) {
 		const initialized = await hasAdmin(c);
-		// 管理员创建完成后，初始化页面不再允许访问
-		if (assetPath === INIT_PAGE_ASSET) {
-			if (initialized) return redirectTo(c, "/");
-			return serveAsset(c, assetPath);
+		if (!initialized) {
+			// 还没有管理员时，任何页面都先把用户引导到初始化页
+			if (assetPath === INIT_PAGE_ASSET) return serveAsset(c, assetPath);
+			return redirectTo(c, "/init");
 		}
-		// 还没有管理员时，任何页面都先把用户引导到初始化页
-		if (!initialized) return redirectTo(c, "/init");
+		// 管理员创建完成后，初始化页面不再允许访问
+		if (assetPath === INIT_PAGE_ASSET) return redirectTo(c, "/");
+		// 已登录用户访问登录/注册页时直接回到首页
+		if (AUTH_PAGES.has(assetPath) && (await getSessionUserId(c))) {
+			return redirectTo(c, "/");
+		}
 	}
 
 	return serveAsset(c, assetPath);
