@@ -293,12 +293,19 @@ $("#passwordForm").addEventListener("submit", async (event) => {
 	}
 });
 
-$("#saveRegistration").addEventListener("click", async () => {
+// 开关即时生效：切换后立刻保存，失败则回滚状态
+$("#registrationEnabled").addEventListener("change", async (event) => {
+	const input = event.target;
+	const nextValue = input.checked;
+	input.disabled = true;
 	try {
-		await setRegistrationEnabled($("#registrationEnabled").checked);
-		toast("注册设置已保存", "success");
+		await setRegistrationEnabled(nextValue);
+		toast(nextValue ? "已允许新用户注册" : "已关闭注册", "success");
 	} catch (error) {
+		input.checked = !nextValue;
 		toast(error.message, "error");
+	} finally {
+		input.disabled = false;
 	}
 });
 

@@ -71,14 +71,61 @@
 .console-form label { display: block; margin-bottom: 16px; }
 .console-form label > span { display: block; font-size: 13px; font-weight: 600; margin-bottom: 7px; }
 
+/* 开关控件：隐藏原生复选框，用轨道 + 滑块表现 */
 .switch-row {
 	display: flex;
 	align-items: center;
-	gap: 10px;
-	margin: 20px 0;
+	gap: 12px;
+	margin: 20px 0 4px;
 	font-size: 14px;
 	font-weight: 600;
+	cursor: pointer;
+	user-select: none;
+	width: fit-content;
 }
-.switch-row input { width: 18px; height: 18px; accent-color: var(--accent); }
+.switch-row input {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	opacity: 0;
+	pointer-events: none;
+}
+.switch {
+	position: relative;
+	flex: 0 0 auto;
+	width: 46px;
+	height: 26px;
+	border: 1px solid var(--border);
+	border-radius: 999px;
+	background: #ececec;
+	transition: background 0.18s, border-color 0.18s;
+}
+.switch::after {
+	content: "";
+	position: absolute;
+	top: 2px;
+	left: 2px;
+	width: 20px;
+	height: 20px;
+	border: 1px solid #d4d4d4;
+	border-radius: 50%;
+	background: #fff;
+	transition: transform 0.18s, border-color 0.18s;
+}
+.switch-row input:checked + .switch {
+	background: var(--accent);
+	border-color: var(--accent);
+}
+.switch-row input:checked + .switch::after {
+	transform: translateX(20px);
+	border-color: #fff;
+}
+.switch-row input:focus-visible + .switch {
+	box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.12);
+}
+.switch-row input:disabled + .switch {
+	opacity: 0.5;
+}
+.switch-text { line-height: 1.4; }
 
 .console a { color: var(--text); }
