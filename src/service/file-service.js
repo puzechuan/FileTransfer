@@ -1,6 +1,7 @@
 // 文件服务：上传、列表、删除
 
 import {
+	contentDisposition,
 	fail,
 	nowSeconds,
 	publicFile,
@@ -90,6 +91,42 @@ export function registerFileService(api) {
 				...publicFile(file),
 				shares: sharesByFile.get(file.id) ?? [],
 			})),
+		});
+	});
+
+	// 文件所有者直接下载原件：不经过分享链接，不消耗分享次数
+	api.get("/files/:id/download", async (c) => {
+		const userId = c.get("userId");
+		const file = await c.env.DB.prepare(
+			"SELECT object_key, name FROM files WHERE id = ? AND user_id = ?",
+		)
+			.bind(c.req.param("id"), userId)
+			.first();
+		if (!file) return fail(c, 404, "文件不存在");
+
+		const range = c.req.header("range");
+		let object;
+		try {
+			object = await c.env.FILES.get(
+				file.object_key,
+				range ? { range: c.req.raw.headers } : undefined,
+			);
+		} catch {
+			object = null;
+		}
+		if (!object) return fail(c, 404, "文件不存在");
+
+		const headers = new Headers();
+		object.writeHttpMetadata(headers);
+		headers.set("etag", object.httpEtag);
+		headers.set("content-disposition", contentDisposition(file.name));
+		headers.set("x-content-type-options", "nosniff");
+		if (range) headers.set("accept-ranges", "bytes");
+
+		const hasBody = "body" in object;
+		return new Response(hasBody ? object.body : null, {
+			status: hasBody ? (range ? 206 : 200) : 412,
+			headers,
 		});
 	});
 

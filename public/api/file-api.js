@@ -1,4 +1,4 @@
-import { request, upload } from "./request.js";
+import { request, upload, download } from "./request.js";
 
 // 文件服务：上传、列表、删除
 
@@ -8,6 +8,11 @@ export function listFiles() {
 
 export function deleteFile(id) {
 	return request(`/api/files/${encodeURIComponent(id)}`, { method: "DELETE" });
+}
+
+// 所有者下载原件，不走分享链接、不消耗分享次数
+export function downloadFile(id) {
+	return download(`/api/files/${encodeURIComponent(id)}/download`);
 }
 
 export function uploadFile(file, { onProgress } = {}) {

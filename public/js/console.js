@@ -1,6 +1,6 @@
 import { getMe, changePassword } from "../api/user-api.js";
 import { mountUserMenu } from "./user-menu.js";
-import { listFiles, deleteFile } from "../api/file-api.js";
+import { listFiles, deleteFile, downloadFile } from "../api/file-api.js";
 import { createShare, revokeShare } from "../api/share-api.js";
 import {
 	listUsers,
@@ -116,6 +116,8 @@ function renderFiles(files) {
 							<span class="share-state ${dead ? "dead" : ""}">${dead ? "已失效" : formatRemaining(share.expires_at)}</span>
 							<span class="muted">${share.downloads}${share.max_downloads ? `/${share.max_downloads}` : ""} 次</span>
 							<button type="button" class="btn" data-copy-value="${escapeHtml(share.url)}">复制</button>
+							<button type="button" class="btn" data-download-file="${escapeHtml(file.id)}">下载</button>
+							<button type="button" class="btn" data-open-share="${escapeHtml(share.url)}" ${dead ? "disabled" : ""}>跳转</button>
 							<button type="button" class="btn danger" data-revoke="${escapeHtml(share.token)}">停用</button>
 						</div>`;
 				})
@@ -199,6 +201,40 @@ document.addEventListener("click", async (event) => {
 	if (copyButton) {
 		await copyText(copyButton.dataset.copyValue);
 		toast("链接已复制", "success");
+		return;
+	}
+
+	// 下载原件：走所有者下载接口，不消耗分享次数
+	const downloadButton = target.closest("[data-download-file]");
+	if (downloadButton) {
+		const fileId = downloadButton.dataset.downloadFile;
+		const name =
+			downloadButton.closest(".console-item")?.querySelector(".console-title")
+				?.textContent ?? "download";
+		downloadButton.disabled = true;
+		try {
+			const { blob } = await downloadFile(fileId);
+			const url = URL.createObjectURL(blob);
+			const link = document.createElement("a");
+			link.href = url;
+			link.download = name;
+			document.body.appendChild(link);
+			link.click();
+			link.remove();
+			setTimeout(() => URL.revokeObjectURL(url), 1000);
+			toast("下载已开始", "success");
+		} catch (error) {
+			toast(error.message, "error");
+		} finally {
+			downloadButton.disabled = false;
+		}
+		return;
+	}
+
+	// 跳转：在新标签页打开该分享链接的访问页面
+	const openShareButton = target.closest("[data-open-share]");
+	if (openShareButton) {
+		window.open(openShareButton.dataset.openShare, "_blank", "noopener");
 		return;
 	}
 

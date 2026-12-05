@@ -39,10 +39,12 @@
 	align-items: center;
 	gap: 8px;
 	font-size: 12px;
+	/* 按钮变多后在窄屏允许换行，避免把链接挤成一条缝 */
+	flex-wrap: wrap;
 }
 
 .console-share code {
-	flex: 1;
+	flex: 1 1 200px;
 	min-width: 0;
 	overflow: hidden;
 	text-overflow: ellipsis;

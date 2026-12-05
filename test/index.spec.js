@@ -472,3 +472,37 @@ describe("config", () => {
 		expect(body.max_upload_label).toBe("100 MB");
 	});
 });
+
+describe("owner download", () => {
+	it("所有者可直接下载原件，其他用户与未登录用户被拒", async () => {
+		const suffix = crypto.randomUUID().slice(0, 8);
+		const owner = await register(`owner_${suffix}`);
+		const file = await uploadFile(owner.cookie, "owner-download-content", "owner.txt");
+
+		const own = await SELF.fetch(
+			`http://example.com/api/files/${file.id}/download`,
+			{ headers: { cookie: owner.cookie } },
+		);
+		expect(own.status).toBe(200);
+		expect(own.headers.get("content-disposition")).toContain("attachment");
+		expect(await own.text()).toBe("owner-download-content");
+
+		// 所有者下载不产生分享次数记录
+		const list = await SELF.fetch("http://example.com/api/files", {
+			headers: { cookie: owner.cookie },
+		});
+		expect((await list.json()).files[0].shares).toHaveLength(0);
+
+		const other = await register(`other_${suffix}`);
+		const denied = await SELF.fetch(
+			`http://example.com/api/files/${file.id}/download`,
+			{ headers: { cookie: other.cookie } },
+		);
+		expect(denied.status).toBe(404);
+
+		const anonymous = await SELF.fetch(
+			`http://example.com/api/files/${file.id}/download`,
+		);
+		expect(anonymous.status).toBe(401);
+	});
+});
