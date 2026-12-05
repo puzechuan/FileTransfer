@@ -14,7 +14,7 @@
 		// 管理员注册密钥的 SHA-256 摘要
 		"ADMIN_REGISTRATION_KEY": "9011cf597fc89e5ba952ee44553a750b47cc3c593ded5f786de5da7c7a6e1fe7",
 		// 发信服务地址；发信凭证存放在 KV 的 mail-credentials 键中
-		"MAIL_API_URL": "https://email-sender.koomer.site/email/send",
+		"MAIL_API_URL": "https://esend.zetai.site/email/send",
 		// 验证码有效期（秒）与同邮箱发送间隔（秒）
 		"EMAIL_CODE_TTL": "600",
 		"EMAIL_CODE_COOLDOWN": "60"
