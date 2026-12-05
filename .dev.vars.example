@@ -1,7 +1,12 @@
 # 复制为 .dev.vars 后按需修改；.dev.vars 已被 Git 忽略
-# 用于签名登录 Cookie 的密钥，至少 32 位随机字符串
+# 用于签名登录 Cookie、验证码摘要的密钥，至少 32 位随机字符串
 SESSION_SECRET=replace-with-a-long-random-secret
-# 注册邀请码；留空则关闭注册
-REGISTRATION_CODE=change-me
 # 单个文件上传上限，默认 100MB（100 * 1024 * 1024）
 MAX_UPLOAD_BYTES=104857600
+
+# 发信凭证不放在这里，统一存进 KV（binding: MAIL_KV）的 mail-credentials 键：
+#   npx wrangler kv key put mail-credentials --namespace-id=<id> --path=mail-credentials.json --local
+#   npx wrangler kv key put mail-credentials --namespace-id=<id> --path=mail-credentials.json --remote
+# 内容形如：
+#   { "key": "...", "username": "...@163.com", "password": "授权码",
+#     "nickname": "闪传-文件传输助手", "host": "smtp.163.com", "port": "465", "ssl": true }

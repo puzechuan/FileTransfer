@@ -12,7 +12,12 @@
 	],
 	"vars": {
 		// 管理员注册密钥的 SHA-256 摘要
-		"ADMIN_REGISTRATION_KEY": "9011cf597fc89e5ba952ee44553a750b47cc3c593ded5f786de5da7c7a6e1fe7"
+		"ADMIN_REGISTRATION_KEY": "9011cf597fc89e5ba952ee44553a750b47cc3c593ded5f786de5da7c7a6e1fe7",
+		// 发信服务地址；发信凭证存放在 KV 的 mail-credentials 键中
+		"MAIL_API_URL": "https://email-sender.koomer.site/email/send",
+		// 验证码有效期（秒）与同邮箱发送间隔（秒）
+		"EMAIL_CODE_TTL": "600",
+		"EMAIL_CODE_COOLDOWN": "60"
 	},
 	"assets": {
 		// 静态资源根目录：html/、js/、css/ 三类资源分目录存放
@@ -39,6 +44,13 @@
 			"binding": "DB",
 			"database_name": "file-transfer-db",
 			"database_id": "f80f0bb7-0149-4d1e-88ec-1ce590b70912"
+		}
+	],
+	// 发信凭证（SMTP 授权码等）不写进仓库，统一存放在这个 KV 命名空间
+	"kv_namespaces": [
+		{
+			"binding": "MAIL_KV",
+			"id": "49f8654deece461d9c5cdf7f73c09f2a"
 		}
 	],
 	"observability": {

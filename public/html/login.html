@@ -36,13 +36,14 @@
 
 					<form id="loginForm" autocomplete="on">
 						<label>
-							<span>用户名</span>
-							<input id="username" name="username" autocomplete="username" placeholder="3-32 位字母、数字、_ 或 -" required />
+							<span>用户名或邮箱</span>
+							<input id="username" name="username" autocomplete="username" placeholder="用户名 / 注册邮箱" required />
 						</label>
 						<label>
 							<span>密码</span>
 							<input id="password" name="password" type="password" autocomplete="current-password" placeholder="至少 8 位" required />
 						</label>
+						<div class="field-aside"><a class="link" href="/forgot">忘记密码？</a></div>
 						<button id="loginSubmit" type="submit" class="btn primary block">登录</button>
 					</form>
 

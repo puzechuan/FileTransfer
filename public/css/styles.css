@@ -134,7 +134,14 @@ body {
 form label, .settings label { display: block; margin-bottom: 16px; }
 form label > span, .settings label > span { display: block; font-size: 13px; font-weight: 600; margin-bottom: 7px; }
 
-input[type="text"], input[type="password"], input:not([type]), select {
+/* 验证码输入框与「获取验证码」按钮同一行 */
+.field-row { display: flex; align-items: stretch; gap: 8px; }
+.field-row input { flex: 1; min-width: 0; }
+.field-row .btn { flex: 0 0 auto; padding: 0 16px; font-size: 13px; }
+.field-aside { display: flex; justify-content: flex-end; margin: -6px 0 16px; font-size: 13px; }
+.field-aside .link { font-weight: 500; }
+
+input[type="text"], input[type="email"], input[type="tel"], input[type="number"], input[type="password"], input:not([type]), select {
 	width: 100%;
 	padding: 11px 14px;
 	border: 1px solid var(--border);

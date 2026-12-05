@@ -1,7 +1,10 @@
 import { SELF, env } from "cloudflare:test";
 import { describe, expect, it } from "vitest";
+import { hmacSha256Hex } from "../src/crypto.js";
 
 let adminCookie;
+
+const TEST_CODE = "246810";
 
 function sessionCookie(response) {
 	const raw = response.headers.get("set-cookie");
@@ -9,14 +12,27 @@ function sessionCookie(response) {
 	return raw.split(";")[0];
 }
 
-async function register(username) {
+// 测试环境不真正发信：直接按生产同样的 HMAC 规则写入一条验证码记录
+async function issueCode(email, purpose = "register", code = TEST_CODE) {
+	const now = Math.floor(Date.now() / 1000);
+	await env.DB.prepare(
+		"INSERT INTO email_codes (email, purpose, code_hash, expires_at, created_at) VALUES (?, ?, ?, ?, ?)",
+	)
+		.bind(email, purpose, await hmacSha256Hex(env.SESSION_SECRET, `${purpose}:${email}:${code}`), now + 600, now)
+		.run();
+	return code;
+}
+
+async function register(username, email = `${username}@example.com`) {
+	const code = await issueCode(email, "register");
 	const response = await SELF.fetch("http://example.com/api/register", {
 		method: "POST",
 		headers: { "content-type": "application/json" },
 		body: JSON.stringify({
 			username,
+			email,
+			code,
 			password: "correct-horse-battery",
-			inviteCode: "file-transfer-dev",
 		}),
 	});
 	expect(response.status).toBe(201);
@@ -36,8 +52,16 @@ async function initializeAdmin(username, adminKey = env.TEST_ADMIN_KEY) {
 	return { response, body: await response.json().catch(() => ({})) };
 }
 
-async function uploadFile(cookie, text, name = "hello.txt") {
-	const response = await SELF.fetch("http://example.com/api/upload", {
+async function postJson(path, body, headers = {}) {
+	const response = await SELF.fetch(`http://example.com${path}`, {
+		method: "POST",
+		headers: { "content-type": "application/json", ...headers },
+		body: JSON.stringify(body),
+	});
+	return { response, status: response.status, body: await response.json().catch(() => ({})) };
+}
+
+async function uploadFile(cookie, text, name = "hello.txt") {	const response = await SELF.fetch("http://example.com/api/upload", {
 		method: "POST",
 		headers: {
 			cookie,
@@ -228,6 +252,11 @@ describe("闪传系统 API", () => {
 		expect(registerPage.status).toBe(200);
 		expect(registerPage.headers.get("content-type")).toContain("text/html");
 
+		// 找回密码也是独立页面
+		const forgotPage = await SELF.fetch("http://example.com/forgot");
+		expect(forgotPage.status).toBe(200);
+		expect(forgotPage.headers.get("content-type")).toContain("text/html");
+
 		// 已登录用户访问登录页直接回首页
 		const loginWhenSignedIn = await SELF.fetch("http://example.com/login", {
 			headers: { cookie: adminCookie },
@@ -301,8 +330,9 @@ describe("闪传系统 API", () => {
 			headers: { "content-type": "application/json" },
 			body: JSON.stringify({
 				username: `blocked_${crypto.randomUUID().slice(0, 8)}`,
+				email: `blocked_${crypto.randomUUID().slice(0, 8)}@example.com`,
+				code: TEST_CODE,
 				password: "correct-horse-battery",
-				inviteCode: "file-transfer-dev",
 			}),
 		});
 		expect(blockedRegister.status).toBe(403);
@@ -320,5 +350,115 @@ describe("闪传系统 API", () => {
 			body: JSON.stringify({ isAdmin: true }),
 		});
 		expect(promoted.status).toBe(200);
+	});
+
+	it("邮箱验证码用于注册，忘记密码可用邮箱重置", async () => {
+		const suffix = crypto.randomUUID().slice(0, 8);
+		const username = `mail_${suffix}`;
+		const email = `${username}@example.com`;
+
+		// 邮箱格式校验
+		const badEmail = await postJson("/api/email-code", {
+			email: "not-an-email",
+			purpose: "register",
+		});
+		expect(badEmail.status).toBe(400);
+
+		// 非法 purpose
+		const badPurpose = await postJson("/api/email-code", {
+			email,
+			purpose: "whatever",
+		});
+		expect(badPurpose.status).toBe(400);
+
+		// 测试环境的 KV 中没有发信凭证，发信环节失败并回滚验证码记录
+		const noCredentials = await postJson("/api/email-code", {
+			email,
+			purpose: "register",
+		});
+		expect(noCredentials.status).toBe(503);
+		const leftover = await env.DB.prepare(
+			"SELECT COUNT(*) AS count FROM email_codes WHERE email = ?",
+		)
+			.bind(email)
+			.first();
+		expect(leftover.count).toBe(0);
+
+		// 验证码错误不能注册
+		await issueCode(email, "register");
+		const wrongCode = await postJson("/api/register", {
+			username,
+			email,
+			code: "000000",
+			password: "correct-horse-battery",
+		});
+		expect(wrongCode.status).toBe(400);
+
+		// 正确验证码可以注册，账号带邮箱
+		const created = await postJson("/api/register", {
+			username,
+			email,
+			code: TEST_CODE,
+			password: "correct-horse-battery",
+		});
+		expect(created.status).toBe(201);
+		expect(created.body.user.email).toBe(email);
+
+		// 验证码与邮箱绑定：换成别的邮箱使用同一验证码无效
+		const reused = await postJson("/api/register", {
+			username: `${username}_x`,
+			email: `${username}_x@example.com`,
+			code: TEST_CODE,
+			password: "correct-horse-battery",
+		});
+		expect(reused.status).toBe(400);
+
+		// 已注册邮箱不能再申请注册验证码
+		const duplicate = await postJson("/api/email-code", { email, purpose: "register" });
+		expect(duplicate.status).toBe(409);
+
+		// 可以直接用邮箱登录
+		const emailLogin = await postJson("/api/login", {
+			username: email,
+			password: "correct-horse-battery",
+		});
+		expect(emailLogin.status).toBe(200);
+		expect(sessionCookie(emailLogin.response)).toContain("ft_session=");
+
+		// 未注册邮箱申请找回验证码：返回成功但不发信
+		const unknownEmail = await postJson("/api/email-code", {
+			email: `none_${suffix}@example.com`,
+			purpose: "reset",
+		});
+		expect(unknownEmail.status).toBe(200);
+
+		// 找回密码：错误验证码失败，正确验证码重置成功
+		await issueCode(email, "reset");
+		const wrongReset = await postJson("/api/password/reset", {
+			email,
+			code: "111111",
+			password: "reset-password-456",
+		});
+		expect(wrongReset.status).toBe(400);
+
+		const reset = await postJson("/api/password/reset", {
+			email,
+			code: TEST_CODE,
+			password: "reset-password-456",
+		});
+		expect(reset.status).toBe(200);
+		expect(reset.body.user.username).toBe(username);
+
+		// 旧密码失效，新密码可用
+		const oldPassword = await postJson("/api/login", {
+			username,
+			password: "correct-horse-battery",
+		});
+		expect(oldPassword.status).toBe(401);
+		const newPassword = await postJson("/api/login", {
+			username,
+			password: "reset-password-456",
+		});
+		expect(newPassword.status).toBe(200);
 	});
 });

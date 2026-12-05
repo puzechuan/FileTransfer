@@ -164,7 +164,7 @@ function renderUsers(users) {
 								<span class="role-badge ${user.is_admin ? "admin" : ""}">${user.is_admin ? "管理员" : "普通用户"}</span>
 								${isCurrent ? `<span class="role-badge">当前账号</span>` : ""}
 							</div>
-							<div class="console-meta">注册于 ${formatTime(user.created_at)} · ${user.file_count} 个文件 · ${user.share_count} 个有效链接</div>
+							<div class="console-meta">${user.email ? `${escapeHtml(user.email)} · ` : ""}注册于 ${formatTime(user.created_at)} · ${user.file_count} 个文件 · ${user.share_count} 个有效链接</div>
 						</div>
 						<div class="console-actions">
 							<button type="button" class="btn" data-toggle-admin="${user.id}" data-is-admin="${user.is_admin ? "1" : "0"}" ${isCurrent ? "disabled" : ""}>

@@ -11,6 +11,8 @@ const SESSION_MAX_AGE = 7 * 24 * 60 * 60; // 7 天
 export const PUBLIC_ROUTES = [
 	{ method: "POST", pattern: /^\/api\/init$/ },
 	{ method: "POST", pattern: /^\/api\/register$/ },
+	{ method: "POST", pattern: /^\/api\/email-code$/ },
+	{ method: "POST", pattern: /^\/api\/password\/reset$/ },
 	{ method: "POST", pattern: /^\/api\/login$/ },
 	{ method: "POST", pattern: /^\/api\/logout$/ },
 	{ method: "GET", pattern: /^\/api\/shares\/[^/]+$/ },
@@ -27,6 +29,8 @@ export const PAGE_ASSETS = new Map([
 	["/login.html", "/html/login.html"],
 	["/register", "/html/register.html"],
 	["/register.html", "/html/register.html"],
+	["/forgot", "/html/forgot.html"],
+	["/forgot.html", "/html/forgot.html"],
 	["/console", "/html/console.html"],
 	["/console.html", "/html/console.html"],
 	["/init", "/html/init.html"],
@@ -35,8 +39,12 @@ export const PAGE_ASSETS = new Map([
 
 const INIT_PAGE_ASSET = "/html/init.html";
 
-// 登录后才能访问会跳走的页面：已登录用户不必再看登录/注册页
-const AUTH_PAGES = new Set(["/html/login.html", "/html/register.html"]);
+// 登录后才能访问会跳走的页面：已登录用户不必再看登录/注册/找回密码页
+const AUTH_PAGES = new Set([
+	"/html/login.html",
+	"/html/register.html",
+	"/html/forgot.html",
+]);
 
 // 允许匿名访问的静态资源白名单。
 // /api/*.js 是前端 API 模块，与后端 /api/* JSON 接口通过 .js 后缀区分。

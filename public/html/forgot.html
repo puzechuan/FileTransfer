@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="zh-CN">
+	<head>
+		<meta charset="UTF-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+		<meta name="theme-color" content="#ffffff" />
+		<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0,0,64,64'%3E%3Crect width='64' height='64' rx='20' fill='%23111111'/%3E%3Cpath d='M36,8L16,36h12l-3,20L47,28H33z' fill='%23ffffff' stroke='%23ffffff' stroke-width='3' stroke-linejoin='round'/%3E%3C/svg%3E" />
+		<title>找回密码 · 闪传</title>
+		<link rel="stylesheet" href="/css/styles.css" />
+	</head>
+	<body>
+		<div class="backdrop" aria-hidden="true"></div>
+
+		<header class="topbar">
+			<div class="brand">
+				<span class="brand-mark" aria-hidden="true">
+					<svg viewBox="0 0 64 64" width="26" height="26" focusable="false">
+						<path d="M36 8 16 36h12l-3 20 22-28H33z" fill="currentColor" stroke="currentColor" stroke-width="3" stroke-linejoin="round" />
+					</svg>
+				</span>
+				<div>
+					<strong>闪传</strong>
+					<small>通过邮箱重置密码</small>
+				</div>
+			</div>
+			<div class="account"><a class="btn ghost" href="/login">返回登录</a></div>
+		</header>
+
+		<main class="container">
+			<section class="auth-wrap">
+				<div class="auth-card card">
+					<h1>找回密码</h1>
+					<p class="muted">填写注册邮箱，我们会发送验证码；验证通过后即可设置新密码。</p>
+
+					<div id="authNotice" class="notice hidden"></div>
+
+					<form id="forgotForm" autocomplete="on">
+						<label>
+							<span>注册邮箱</span>
+							<input id="email" name="email" type="email" autocomplete="email" placeholder="接收验证码的邮箱" required />
+						</label>
+						<label>
+							<span>邮箱验证码</span>
+							<div class="field-row">
+								<input id="code" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6 位验证码" required />
+								<button id="sendCode" type="button" class="btn">获取验证码</button>
+							</div>
+						</label>
+						<label>
+							<span>新密码</span>
+							<input id="password" name="password" type="password" autocomplete="new-password" placeholder="至少 8 位" required />
+						</label>
+						<label>
+							<span>确认新密码</span>
+							<input id="confirmPassword" name="confirmPassword" type="password" autocomplete="new-password" required />
+						</label>
+						<button id="resetSubmit" type="submit" class="btn primary block">重置密码并登录</button>
+					</form>
+
+					<p class="auth-alt">想起密码了？<a class="link" href="/login">直接登录</a></p>
+					<p class="fine-print">只有注册时填写过的邮箱才会收到验证码；未收到请检查垃圾邮件。</p>
+				</div>
+			</section>
+		</main>
+
+		<div id="toast" class="toast hidden" role="status"></div>
+		<script type="module" src="/js/forgot.js"></script>
+	</body>
+</html>

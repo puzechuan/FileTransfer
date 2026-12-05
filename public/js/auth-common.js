@@ -25,3 +25,32 @@ export function showNotice(message) {
 	el.textContent = message;
 	el.classList.remove("hidden");
 }
+
+export function validEmail(value) {
+	return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(value ?? "").trim());
+}
+
+// 验证码按钮倒计时：seconds <= 0 时直接恢复可用
+export function startCountdown(button, seconds = 60, idleText = "获取验证码") {
+	if (!button) return;
+	clearInterval(button._countdownTimer);
+	if (seconds <= 0) {
+		button.disabled = false;
+		button.textContent = idleText;
+		return;
+	}
+
+	let remaining = seconds;
+	button.disabled = true;
+	button.textContent = `${remaining} 秒后重发`;
+	button._countdownTimer = setInterval(() => {
+		remaining -= 1;
+		if (remaining <= 0) {
+			clearInterval(button._countdownTimer);
+			button.disabled = false;
+			button.textContent = idleText;
+			return;
+		}
+		button.textContent = `${remaining} 秒后重发`;
+	}, 1000);
+}

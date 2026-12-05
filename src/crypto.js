@@ -93,6 +93,14 @@ async function hmac(secret, message) {
 	return new Uint8Array(await crypto.subtle.sign("HMAC", key, encoder.encode(message)));
 }
 
+// 验证码等短摘要的 HMAC-SHA256 十六进制形式
+export async function hmacSha256Hex(secret, message) {
+	const bytes = await hmac(secret, message);
+	return Array.from(bytes)
+		.map((byte) => byte.toString(16).padStart(2, "0"))
+		.join("");
+}
+
 export async function createSessionToken(userId, secret, maxAgeSeconds) {
 	const payload = base64UrlEncode(
 		JSON.stringify({

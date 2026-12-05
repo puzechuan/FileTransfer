@@ -16,6 +16,16 @@ export async function readJson(c) {
 	}
 }
 
+// 服务层抛出的带 status 的业务错误直接映射为响应，其余按 500 处理
+export function failFromError(c, error) {
+	const status = Number(error?.status);
+	if (Number.isInteger(status) && status >= 400 && status <= 599) {
+		return fail(c, status, error.message || "请求失败");
+	}
+	console.error(error);
+	return fail(c, 500, "服务器内部错误");
+}
+
 export function formatBytes(bytes) {
 	if (bytes < 1024) return `${bytes} B`;
 	if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
@@ -31,6 +41,7 @@ export function publicUser(row) {
 	return {
 		id: row.id,
 		username: row.username,
+		email: row.email ?? null,
 		created_at: row.created_at,
 		is_admin: Boolean(row.is_admin),
 	};

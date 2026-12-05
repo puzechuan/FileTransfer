@@ -83,7 +83,7 @@ export function registerAdminService(api) {
 
 	api.get("/admin/users", requireAdmin, async (c) => {
 		const { results } = await c.env.DB.prepare(
-			"SELECT u.id, u.username, u.created_at, u.is_admin, (SELECT COUNT(*) FROM files f WHERE f.user_id = u.id) AS file_count, (SELECT COUNT(*) FROM shares s WHERE s.user_id = u.id AND s.revoked_at IS NULL) AS share_count FROM users u ORDER BY u.id",
+			"SELECT u.id, u.username, u.email, u.created_at, u.is_admin, (SELECT COUNT(*) FROM files f WHERE f.user_id = u.id) AS file_count, (SELECT COUNT(*) FROM shares s WHERE s.user_id = u.id AND s.revoked_at IS NULL) AS share_count FROM users u ORDER BY u.id",
 		).all();
 		return c.json({
 			users: results.map((row) => ({
