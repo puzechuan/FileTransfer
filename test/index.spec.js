@@ -1,50 +1,129 @@
-import {
-	env,
-	createExecutionContext,
-	waitOnExecutionContext,
-	SELF,
-} from "cloudflare:test";
-import { describe, it, expect } from "vitest";
-import worker from "../src";
+import { SELF } from "cloudflare:test";
+import { describe, expect, it } from "vitest";
 
-describe("Hello World user worker", () => {
-	describe("request for /message", () => {
-		it('/ responds with "Hello, World!" (unit style)', async () => {
-			const request = new Request("http://example.com/message");
-			// Create an empty context to pass to `worker.fetch()`.
-			const ctx = createExecutionContext();
-			const response = await worker.fetch(request, env, ctx);
-			// Wait for all `Promise`s passed to `ctx.waitUntil()` to settle before running test assertions
-			await waitOnExecutionContext(ctx);
-			expect(await response.text()).toMatchInlineSnapshot(`"Hello, World!"`);
-		});
+function sessionCookie(response) {
+	const raw = response.headers.get("set-cookie");
+	if (!raw) throw new Error("响应缺少 set-cookie");
+	return raw.split(";")[0];
+}
 
-		it('responds with "Hello, World!" (integration style)', async () => {
-			const request = new Request("http://example.com/message");
-			const response = await SELF.fetch(request);
-			expect(await response.text()).toMatchInlineSnapshot(`"Hello, World!"`);
-		});
+async function register(username) {
+	const response = await SELF.fetch("http://example.com/api/register", {
+		method: "POST",
+		headers: { "content-type": "application/json" },
+		body: JSON.stringify({
+			username,
+			password: "correct-horse-battery",
+			inviteCode: "file-transfer-dev",
+		}),
+	});
+	expect(response.status).toBe(201);
+	return { cookie: sessionCookie(response), body: await response.json() };
+}
+
+async function uploadFile(cookie, text, name = "hello.txt") {
+	const response = await SELF.fetch("http://example.com/api/upload", {
+		method: "POST",
+		headers: {
+			cookie,
+			"x-file-name": encodeURIComponent(name),
+			"x-file-size": String(new TextEncoder().encode(text).length),
+			"x-file-type": "text/plain",
+		},
+		body: text,
+	});
+	expect(response.status).toBe(201);
+	return (await response.json()).file;
+}
+
+async function createShare(cookie, fileId, options) {
+	const response = await SELF.fetch(`http://example.com/api/files/${fileId}/shares`, {
+		method: "POST",
+		headers: { cookie, "content-type": "application/json" },
+		body: JSON.stringify(options),
+	});
+	expect(response.status).toBe(201);
+	return (await response.json()).share;
+}
+
+describe("闪传系统 API", () => {
+	it("未登录时拒绝访问文件列表", async () => {
+		const response = await SELF.fetch("http://example.com/api/files");
+		expect(response.status).toBe(401);
 	});
 
-	describe("request for /random", () => {
-		it("/ responds with a random UUID (unit style)", async () => {
-			const request = new Request("http://example.com/random");
-			// Create an empty context to pass to `worker.fetch()`.
-			const ctx = createExecutionContext();
-			const response = await worker.fetch(request, env, ctx);
-			// Wait for all `Promise`s passed to `ctx.waitUntil()` to settle before running test assertions
-			await waitOnExecutionContext(ctx);
-			expect(await response.text()).toMatch(
-				/[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}/
-			);
+	it("注册登录后可上传文件，分享链接支持密码、登录要求与下载次数", async () => {
+		const { cookie, body } = await register(`alice_${crypto.randomUUID().slice(0, 8)}`);
+		expect(body.user.username).toMatch(/^alice_/);
+
+		const file = await uploadFile(cookie, "hello from R2");
+		expect(file.name).toBe("hello.txt");
+		expect(file.size).toBe(13);
+
+		const share = await createShare(cookie, file.id, {
+			expiresIn: 3600,
+			maxDownloads: 1,
+			requireLogin: true,
+			password: "share-pass",
+		});
+		expect(share.url).toContain(`/#/s/${share.token}`);
+		expect(share.password_required).toBe(true);
+
+		// 未登录不能读取需要登录的分享
+		const anonymous = await SELF.fetch(`http://example.com/api/shares/${share.token}`);
+		expect(anonymous.status).toBe(401);
+
+		const info = await SELF.fetch(`http://example.com/api/shares/${share.token}`, {
+			headers: { cookie },
+		});
+		expect(info.status).toBe(200);
+		expect((await info.json()).file.name).toBe("hello.txt");
+
+		// 密码错误不能下载
+		const wrongPassword = await SELF.fetch(`http://example.com/api/shares/${share.token}/download`, {
+			headers: { cookie, "x-share-password": "wrong" },
+		});
+		expect(wrongPassword.status).toBe(401);
+
+		// 正确密码可以下载，内容完整
+		const download = await SELF.fetch(`http://example.com/api/shares/${share.token}/download`, {
+			headers: { cookie, "x-share-password": encodeURIComponent("share-pass") },
+		});
+		expect(download.status).toBe(200);
+		expect(await download.text()).toBe("hello from R2");
+		expect(download.headers.get("content-disposition")).toContain("hello.txt");
+
+		// 超过下载次数后失效
+		const exhausted = await SELF.fetch(`http://example.com/api/shares/${share.token}/download`, {
+			headers: { cookie, "x-share-password": encodeURIComponent("share-pass") },
+		});
+		expect(exhausted.status).toBe(410);
+	});
+
+	it("匿名分享可凭链接下载，删除文件后链接失效", async () => {
+		const { cookie } = await register(`bob_${crypto.randomUUID().slice(0, 8)}`);
+		const file = await uploadFile(cookie, "public content", "public.txt");
+		const share = await createShare(cookie, file.id, {
+			expiresIn: 0,
+			maxDownloads: 0,
+			requireLogin: false,
 		});
 
-		it("responds with a random UUID (integration style)", async () => {
-			const request = new Request("http://example.com/random");
-			const response = await SELF.fetch(request);
-			expect(await response.text()).toMatch(
-				/[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}/
-			);
+		const info = await SELF.fetch(`http://example.com/api/shares/${share.token}`);
+		expect(info.status).toBe(200);
+		expect((await info.json()).share.password_required).toBe(false);
+
+		const download = await SELF.fetch(`http://example.com/api/shares/${share.token}/download`);
+		expect(download.status).toBe(200);
+		expect(await download.text()).toBe("public content");
+
+		const deleted = await SELF.fetch(`http://example.com/api/files/${file.id}`, {
+			method: "DELETE",
+			headers: { cookie },
 		});
+		expect(deleted.status).toBe(200);
+
+		const afterDelete = await SELF.fetch(`http://example.com/api/shares/${share.token}/download`);
+		expect(afterDelete.status).toBe(410);
 	});
 });

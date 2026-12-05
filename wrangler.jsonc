@@ -14,6 +14,24 @@
 		// The path to the directory containing the `index.html` file to be served at `/`
 		"directory": "./public"
 	},
+	/**
+	 * Bindings used by the file transfer app.
+	 * Local development creates local R2/D1 state automatically; apply the schema with:
+	 *   npx wrangler d1 migrations apply file-transfer-db --local
+	 */
+	"r2_buckets": [
+		{
+			"binding": "FILES",
+			"bucket_name": "file-transfer-files"
+		}
+	],
+	"d1_databases": [
+		{
+			"binding": "DB",
+			"database_name": "file-transfer-db",
+			"database_id": "f80f0bb7-0149-4d1e-88ec-1ce590b70912"
+		}
+	],
 	"observability": {
 		"enabled": true
 	},

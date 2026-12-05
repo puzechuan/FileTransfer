@@ -1,32 +1,142 @@
 <!doctype html>
-<html lang="en">
+<html lang="zh-CN">
 	<head>
 		<meta charset="UTF-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-		<title>Hello, World!</title>
+		<meta name="theme-color" content="#f5f7ff" />
+		<title>闪传 · 文件快传</title>
+		<link rel="stylesheet" href="/styles.css" />
 	</head>
 	<body>
-		<h1 id="heading"></h1>
-		<p>This page comes from a static asset stored at `public/index.html` as configured in `wrangler.jsonc`.</p>
-		<button id="button" type="button">Fetch a random UUID</button>
-		<output id="random" for="button"></output>
-		<script>
-			fetch('/message')
-				.then((resp) => resp.text())
-				.then((text) => {
-					const h1 = document.getElementById('heading');
-					h1.textContent = text;
-				});
+		<div class="backdrop" aria-hidden="true"></div>
 
-			const button = document.getElementById("button");
-			button.addEventListener("click", () => {
-				fetch('/random')
-					.then((resp) => resp.text())
-					.then((text) => {
-						const random = document.getElementById('random');
-						random.textContent = text;
-					});
-			});
-		</script>
+		<header class="topbar">
+			<div class="brand">
+				<span class="brand-mark">⚡</span>
+				<div>
+					<strong>闪传</strong>
+					<small>Cloudflare R2 文件快传</small>
+				</div>
+			</div>
+			<div id="account" class="account"></div>
+		</header>
+
+		<main class="container">
+			<section id="authView" class="auth-wrap">
+				<div class="auth-card card">
+					<h1 id="authTitle">登录闪传</h1>
+					<p class="muted" id="authSubtitle">登录后即可上传、管理并分享文件。</p>
+					<div id="authNotice" class="notice hidden"></div>
+
+					<div class="tabs" role="tablist">
+						<button type="button" class="tab active" data-mode="login">登录</button>
+						<button type="button" class="tab" data-mode="register">注册</button>
+					</div>
+
+					<form id="authForm" autocomplete="on">
+						<label>
+							<span>用户名</span>
+							<input id="username" name="username" autocomplete="username" placeholder="3-32 位字母、数字、_ 或 -" required />
+						</label>
+						<label>
+							<span>密码</span>
+							<input id="password" name="password" type="password" autocomplete="current-password" placeholder="至少 8 位" required />
+						</label>
+						<label id="inviteField" class="hidden">
+							<span>邀请码</span>
+							<input id="inviteCode" name="inviteCode" autocomplete="off" placeholder="注册需要邀请码" />
+						</label>
+						<button id="authSubmit" type="submit" class="btn primary block">登录</button>
+					</form>
+					<p class="fine-print">私有部署 · 文件保存在 Cloudflare R2 · 分享链接可设置过期与次数限制</p>
+				</div>
+			</section>
+
+			<section id="appView" class="hidden">
+				<div class="intro">
+					<h1>把文件安全闪传给对方</h1>
+					<p class="muted">上传后生成带有效期和下载次数限制的链接，过期自动失效。</p>
+				</div>
+
+				<div class="grid">
+					<div class="card upload-card">
+						<div class="card-title">
+							<h2>上传文件</h2>
+							<span class="badge" id="uploadLimit">单文件上限由服务端配置（默认 100 MB）</span>
+						</div>
+
+						<div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="选择或拖入文件">
+							<div class="drop-icon">⇪</div>
+							<p><strong>点击选择</strong> 或把文件拖到这里</p>
+							<p class="muted" id="selectedFile">尚未选择文件</p>
+						</div>
+						<input id="fileInput" type="file" class="hidden" />
+
+						<div class="settings">
+							<label>
+								<span>链接有效期</span>
+								<select id="expiresIn">
+									<option value="3600">1 小时</option>
+									<option value="86400" selected>1 天</option>
+									<option value="604800">7 天</option>
+									<option value="2592000">30 天</option>
+									<option value="0">永不过期</option>
+								</select>
+							</label>
+							<label>
+								<span>下载次数</span>
+								<select id="maxDownloads">
+									<option value="1">1 次</option>
+									<option value="5">5 次</option>
+									<option value="10" selected>10 次</option>
+									<option value="0">不限</option>
+								</select>
+							</label>
+							<label>
+								<span>访问密码（可选）</span>
+								<input id="sharePassword" type="text" placeholder="留空则无需密码" maxlength="128" />
+							</label>
+							<label class="checkbox-label">
+								<input id="requireLogin" type="checkbox" checked />
+								<span>下载时必须登录</span>
+							</label>
+						</div>
+
+						<button id="uploadBtn" type="button" class="btn primary block" disabled>上传并生成链接</button>
+						<div id="progressWrap" class="progress-wrap hidden">
+							<div class="progress"><div id="progressBar" class="progress-bar"></div></div>
+							<span id="progressText" class="muted">上传中…</span>
+						</div>
+
+						<div id="resultCard" class="result-card hidden">
+							<div class="result-head">
+								<span class="success-dot">✓</span>
+								<strong>分享链接已生成</strong>
+							</div>
+							<div class="link-row">
+								<input id="shareUrl" readonly />
+								<button type="button" class="btn" data-copy="shareUrl">复制</button>
+							</div>
+							<p class="muted small" id="resultHint"></p>
+						</div>
+					</div>
+
+					<div class="card files-card">
+						<div class="card-title">
+							<h2>我的文件</h2>
+							<button type="button" id="refreshFiles" class="btn ghost">刷新</button>
+						</div>
+						<div id="fileList" class="file-list"></div>
+					</div>
+				</div>
+			</section>
+
+			<section id="shareView" class="hidden">
+				<div id="shareCard" class="card share-card"></div>
+			</section>
+		</main>
+
+		<div id="toast" class="toast hidden" role="status"></div>
+		<script src="/app.js" defer></script>
 	</body>
 </html>

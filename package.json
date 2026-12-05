@@ -6,6 +6,7 @@
     "deploy": "wrangler deploy",
     "dev": "wrangler dev",
     "start": "wrangler dev",
+    "db:local": "wrangler d1 migrations apply file-transfer-db --local",
     "test": "vitest"
   },
   "devDependencies": {
