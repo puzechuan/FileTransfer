@@ -7,6 +7,7 @@ import { registerUserService } from "../service/user-service.js";
 import { registerFileService } from "../service/file-service.js";
 import { registerShareService } from "../service/share-service.js";
 import { registerAdminService } from "../service/admin-service.js";
+import { registerConfigService } from "../service/config-service.js";
 
 const api = new Hono();
 
@@ -17,6 +18,7 @@ registerUserService(api);
 registerFileService(api);
 registerShareService(api);
 registerAdminService(api);
+registerConfigService(api);
 
 api.notFound((c) => fail(c, 404, "接口不存在"));
 

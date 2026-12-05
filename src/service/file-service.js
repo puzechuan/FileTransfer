@@ -2,13 +2,11 @@
 
 import {
 	fail,
-	formatBytes,
 	nowSeconds,
 	publicFile,
 	publicShare,
 } from "../honoApp/http.js";
-
-const DEFAULT_MAX_UPLOAD = 100 * 1024 * 1024; // 100 MB
+import { formatLimit, maxUploadBytes } from "./config-service.js";
 
 export function registerFileService(api) {
 	api.post("/upload", async (c) => {
@@ -24,14 +22,14 @@ export function registerFileService(api) {
 		}
 		name = name.replace(/[\\/]/g, "_").slice(0, 255) || "unnamed";
 
-		const maxBytes = Number(env.MAX_UPLOAD_BYTES) || DEFAULT_MAX_UPLOAD;
+		const maxBytes = maxUploadBytes(env);
 		// R2 写入流必须是已知长度的流；浏览器 XHR 上传会带 Content-Length。
 		const contentLength = Number(c.req.header("content-length"));
 		if (!Number.isSafeInteger(contentLength) || contentLength < 0) {
 			return fail(c, 411, "上传请求缺少有效的 Content-Length");
 		}
 		if (contentLength > maxBytes) {
-			return fail(c, 413, `文件不能超过 ${formatBytes(maxBytes)}`);
+			return fail(c, 413, `文件不能超过 ${formatLimit(maxBytes)}`);
 		}
 		if (!c.req.raw.body) return fail(c, 400, "没有文件内容");
 

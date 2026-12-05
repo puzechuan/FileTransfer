@@ -462,3 +462,13 @@ describe("闪传系统 API", () => {
 		expect(newPassword.status).toBe(200);
 	});
 });
+
+describe("config", () => {
+	it("exposes the configured upload limit for the frontend", async () => {
+		const response = await SELF.fetch("http://example.com/api/config");
+		expect(response.status).toBe(200);
+		const body = await response.json();
+		expect(body.max_upload_bytes).toBe(100 * 1024 * 1024);
+		expect(body.max_upload_label).toBe("100 MB");
+	});
+});

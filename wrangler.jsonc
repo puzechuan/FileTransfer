@@ -17,7 +17,9 @@
 		"MAIL_API_URL": "https://esend.zetai.site/email/send",
 		// 验证码有效期（秒）与同邮箱发送间隔（秒）
 		"EMAIL_CODE_TTL": "600",
-		"EMAIL_CODE_COOLDOWN": "60"
+		"EMAIL_CODE_COOLDOWN": "60",
+		// 单文件上传上限（字节），默认 100 MB；前端展示的「单文件上限」读的就是这个值
+		"MAX_UPLOAD_BYTES": "104857600"
 	},
 	"assets": {
 		// 静态资源根目录：html/、js/、css/ 三类资源分目录存放

@@ -1,4 +1,5 @@
 import { getMe } from "../api/user-api.js";
+import { getConfig } from "../api/config-api.js";
 import { mountUserMenu } from "./user-menu.js";
 import { listFiles, deleteFile, uploadFile as uploadFileRequest } from "../api/file-api.js";
 import {
@@ -16,6 +17,9 @@ const state = {
 	token: null,
 	shareInfo: null,
 	uploadFile: null,
+	// 服务端配置的单文件上限，拿到 /api/config 后覆盖
+	maxUploadBytes: 100 * 1024 * 1024,
+	maxUploadLabel: "100 MB",
 };
 
 // 登录页/注册页是独立页面，这里只负责把未登录用户送过去
@@ -189,6 +193,10 @@ function setSelectedFile(file) {
 async function uploadSelectedFile() {
 	const file = state.uploadFile;
 	if (!file) return;
+	if (file.size > state.maxUploadBytes) {
+		toast(`文件不能超过 ${state.maxUploadLabel}`, "error");
+		return;
+	}
 	const button = $("#uploadBtn");
 	button.disabled = true;
 	$("#progressWrap").classList.remove("hidden");
@@ -311,6 +319,12 @@ async function downloadSharedFile() {
 	}
 }
 
+// 把服务端配置的上限渲染到上传区说明
+function renderUploadLimit() {
+	const el = $("#uploadLimit");
+	if (el) el.textContent = `单文件上限 ${state.maxUploadLabel}`;
+}
+
 async function boot() {
 	try {
 		const data = await getMe();
@@ -318,6 +332,16 @@ async function boot() {
 	} catch {
 		state.user = null;
 	}
+	try {
+		const config = await getConfig();
+		if (Number.isSafeInteger(config.max_upload_bytes) && config.max_upload_bytes > 0) {
+			state.maxUploadBytes = config.max_upload_bytes;
+		}
+		if (config.max_upload_label) state.maxUploadLabel = config.max_upload_label;
+	} catch {
+		/* 拿不到配置时沿用默认 100 MB */
+	}
+	renderUploadLimit();
 	renderAccount();
 	await route();
 }

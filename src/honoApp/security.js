@@ -15,6 +15,7 @@ export const PUBLIC_ROUTES = [
 	{ method: "POST", pattern: /^\/api\/password\/reset$/ },
 	{ method: "POST", pattern: /^\/api\/login$/ },
 	{ method: "POST", pattern: /^\/api\/logout$/ },
+	{ method: "GET", pattern: /^\/api\/config$/ },
 	{ method: "GET", pattern: /^\/api\/shares\/[^/]+$/ },
 	{ method: "GET", pattern: /^\/api\/shares\/[^/]+\/download$/ },
 ];
