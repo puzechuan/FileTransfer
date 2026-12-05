@@ -1,3 +1,12 @@
+import { getMe, login, register, logout } from "./api/user-api.js";
+import { listFiles, deleteFile, uploadFile as uploadFileRequest } from "./api/file-api.js";
+import {
+	createShare,
+	getShareInfo,
+	revokeShare,
+	downloadSharedFile as downloadSharedBlob,
+} from "./api/share-api.js";
+
 const $ = (selector) => document.querySelector(selector);
 
 const state = {
@@ -52,17 +61,6 @@ function toast(message, type = "info") {
 	el.className = `toast ${type}`;
 	clearTimeout(toastTimer);
 	toastTimer = setTimeout(() => el.classList.add("hidden"), 3000);
-}
-
-async function api(path, options = {}) {
-	const response = await fetch(path, { credentials: "same-origin", ...options });
-	const data = await response.json().catch(() => ({}));
-	if (!response.ok) {
-		const error = new Error(data.error || `请求失败 (${response.status})`);
-		error.status = response.status;
-		throw error;
-	}
-	return data;
 }
 
 async function copyText(text) {
@@ -143,7 +141,7 @@ async function route() {
 
 async function loadFiles() {
 	try {
-		const data = await api("/api/files");
+		const data = await listFiles();
 		state.files = data.files;
 		renderFiles();
 	} catch (error) {
@@ -204,7 +202,7 @@ function setSelectedFile(file) {
 	$("#resultCard").classList.add("hidden");
 }
 
-function uploadFile() {
+async function uploadSelectedFile() {
 	const file = state.uploadFile;
 	if (!file) return;
 	const button = $("#uploadBtn");
@@ -213,67 +211,52 @@ function uploadFile() {
 	$("#progressBar").style.width = "0%";
 	$("#progressText").textContent = "上传中… 0%";
 
-	const xhr = new XMLHttpRequest();
-	xhr.open("POST", "/api/upload");
-	xhr.setRequestHeader("x-file-name", encodeURIComponent(file.name));
-	xhr.setRequestHeader("x-file-size", String(file.size));
-	xhr.setRequestHeader("x-file-type", file.type || "application/octet-stream");
-	xhr.upload.onprogress = (event) => {
-		if (!event.lengthComputable) return;
-		const percent = Math.round((event.loaded / event.total) * 100);
-		$("#progressBar").style.width = `${percent}%`;
-		$("#progressText").textContent = `上传中… ${percent}%`;
-	};
-	xhr.onerror = () => {
-		button.disabled = false;
-		toast("网络错误，上传失败", "error");
-	};
-	xhr.onload = async () => {
-		let data = {};
-		try {
-			data = JSON.parse(xhr.responseText);
-		} catch {
-			/* ignore */
-		}
-		if (xhr.status < 200 || xhr.status >= 300) {
-			button.disabled = false;
-			toast(data.error || "上传失败", "error");
-			return;
-		}
+	try {
+		const data = await uploadFileRequest(file, {
+			onProgress: (fraction) => {
+				const percent = Math.round(fraction * 100);
+				$("#progressBar").style.width = `${percent}%`;
+				$("#progressText").textContent = `上传中… ${percent}%`;
+			},
+		});
+
 		$("#progressBar").style.width = "100%";
 		$("#progressText").textContent = "生成分享链接…";
-		try {
-			const shareData = await api(`/api/files/${data.file.id}/shares`, {
-				method: "POST",
-				headers: { "content-type": "application/json" },
-				body: JSON.stringify({
-					expiresIn: Number($("#expiresIn").value),
-					maxDownloads: Number($("#maxDownloads").value),
-					requireLogin: $("#requireLogin").checked,
-					password: $("#sharePassword").value,
-				}),
-			});
-			$("#shareUrl").value = shareData.share.url;
-			const hints = [];
-			hints.push(shareData.share.expires_at ? `${formatRemaining(shareData.share.expires_at)}` : "永不过期");
-			hints.push(shareData.share.max_downloads ? `最多下载 ${shareData.share.max_downloads} 次` : "下载次数不限");
-			hints.push(shareData.share.require_login ? "需登录后下载" : "可匿名下载");
-			if (shareData.share.password_required) hints.push("需访问密码");
-			$("#resultHint").textContent = hints.join(" · ");
-			$("#resultCard").classList.remove("hidden");
-			$("#sharePassword").value = "";
-			setSelectedFile(null);
-			$("#fileInput").value = "";
-			await loadFiles();
-			toast("上传成功，链接已生成", "success");
-		} catch (error) {
-			toast(error.message, "error");
-		} finally {
-			button.disabled = false;
-			$("#progressWrap").classList.add("hidden");
-		}
-	};
-	xhr.send(file);
+
+		const shareData = await createShare(data.file.id, {
+			expiresIn: Number($("#expiresIn").value),
+			maxDownloads: Number($("#maxDownloads").value),
+			requireLogin: $("#requireLogin").checked,
+			password: $("#sharePassword").value,
+		});
+
+		$("#shareUrl").value = shareData.share.url;
+		const hints = [];
+		hints.push(
+			shareData.share.expires_at
+				? formatRemaining(shareData.share.expires_at)
+				: "永不过期",
+		);
+		hints.push(
+			shareData.share.max_downloads
+				? `最多下载 ${shareData.share.max_downloads} 次`
+				: "下载次数不限",
+		);
+		hints.push(shareData.share.require_login ? "需登录后下载" : "可匿名下载");
+		if (shareData.share.password_required) hints.push("需访问密码");
+		$("#resultHint").textContent = hints.join(" · ");
+		$("#resultCard").classList.remove("hidden");
+		$("#sharePassword").value = "";
+		setSelectedFile(null);
+		$("#fileInput").value = "";
+		await loadFiles();
+		toast("上传成功，链接已生成", "success");
+	} catch (error) {
+		toast(error.message, "error");
+	} finally {
+		button.disabled = false;
+		$("#progressWrap").classList.add("hidden");
+	}
 }
 
 async function showShareView() {
@@ -282,7 +265,7 @@ async function showShareView() {
 	const card = $("#shareCard");
 	card.innerHTML = `<div class="muted">正在读取分享信息…</div>`;
 	try {
-		state.shareInfo = await api(`/api/shares/${state.token}`);
+		state.shareInfo = await getShareInfo(state.token);
 		renderShareCard();
 	} catch (error) {
 		if (error.status === 401 && !state.user) {
@@ -324,15 +307,8 @@ async function downloadSharedFile() {
 	button.disabled = true;
 	button.textContent = "准备下载…";
 	try {
-		const headers = {};
 		const password = $("#downloadPassword")?.value ?? "";
-		if (password) headers["x-share-password"] = encodeURIComponent(password);
-		const response = await fetch(`/api/shares/${state.token}/download`, { headers });
-		if (!response.ok) {
-			const data = await response.json().catch(() => ({}));
-			throw new Error(data.error || "下载失败");
-		}
-		const blob = await response.blob();
+		const { blob } = await downloadSharedBlob(state.token, password);
 		const url = URL.createObjectURL(blob);
 		const link = document.createElement("a");
 		link.href = url;
@@ -352,7 +328,7 @@ async function downloadSharedFile() {
 
 async function boot() {
 	try {
-		const data = await api("/api/me");
+		const data = await getMe();
 		state.user = data.user;
 	} catch {
 		state.user = null;
@@ -376,11 +352,8 @@ $("#authForm").addEventListener("submit", async (event) => {
 			password: $("#password").value,
 		};
 		if (state.authMode === "register") payload.inviteCode = $("#inviteCode").value.trim();
-		const data = await api(state.authMode === "register" ? "/api/register" : "/api/login", {
-			method: "POST",
-			headers: { "content-type": "application/json" },
-			body: JSON.stringify(payload),
-		});
+		const data =
+			state.authMode === "register" ? await register(payload) : await login(payload);
 		state.user = data.user;
 		$("#password").value = "";
 		$("#inviteCode").value = "";
@@ -398,7 +371,7 @@ document.addEventListener("click", async (event) => {
 
 	if (target.closest("#logoutBtn")) {
 		try {
-			await api("/api/logout", { method: "POST" });
+			await logout();
 		} catch {
 			/* ignore */
 		}
@@ -417,7 +390,9 @@ document.addEventListener("click", async (event) => {
 
 	const copyButton = target.closest("[data-copy], [data-copy-value]");
 	if (copyButton) {
-		const value = copyButton.dataset.copyValue ?? document.getElementById(copyButton.dataset.copy)?.value;
+		const value =
+			copyButton.dataset.copyValue ??
+			document.getElementById(copyButton.dataset.copy)?.value;
 		await copyText(value);
 		toast("链接已复制", "success");
 		return;
@@ -428,7 +403,7 @@ document.addEventListener("click", async (event) => {
 		const token = revokeButton.dataset.revoke;
 		if (!confirm("确定停用这个分享链接吗？")) return;
 		try {
-			await api(`/api/shares/${token}`, { method: "DELETE" });
+			await revokeShare(token);
 			await loadFiles();
 			toast("链接已停用", "success");
 		} catch (error) {
@@ -442,7 +417,7 @@ document.addEventListener("click", async (event) => {
 		const id = deleteButton.dataset.delete;
 		if (!confirm("删除文件会同时删除所有分享链接，确定继续吗？")) return;
 		try {
-			await api(`/api/files/${id}`, { method: "DELETE" });
+			await deleteFile(id);
 			await loadFiles();
 			toast("文件已删除", "success");
 		} catch (error) {
@@ -476,7 +451,7 @@ fileInput.addEventListener("change", () => {
 	if (fileInput.files.length) setSelectedFile(fileInput.files[0]);
 });
 
-$("#uploadBtn").addEventListener("click", uploadFile);
+$("#uploadBtn").addEventListener("click", uploadSelectedFile);
 
 document.addEventListener("click", (event) => {
 	if (event.target.closest("#downloadBtn")) downloadSharedFile();
