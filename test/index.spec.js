@@ -179,6 +179,12 @@ describe("闪传系统 API", () => {
 		expect(created.body.user.is_admin).toBe(true);
 		adminCookie = sessionCookie(created.response);
 
+		const initPageAfter = await SELF.fetch("http://example.com/init", {
+			redirect: "manual",
+		});
+		expect(initPageAfter.status).toBe(302);
+		expect(initPageAfter.headers.get("location")).toBe("http://example.com/");
+
 		const again = await initializeAdmin(`admin2_${crypto.randomUUID().slice(0, 8)}`);
 		expect(again.response.status).toBe(409);
 	});

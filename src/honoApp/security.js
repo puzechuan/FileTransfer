@@ -122,6 +122,15 @@ export async function assetPolicy(c, next) {
 	const method = c.req.method;
 	if (method !== "GET" && method !== "HEAD") return next();
 	const pathname = new URL(c.req.url).pathname;
+
+	// 管理员创建完成后，初始化页面不再允许访问
+	if (pathname === "/init" || pathname === "/init.html") {
+		const admin = await c.env.DB.prepare(
+			"SELECT id FROM users WHERE is_admin = 1 LIMIT 1",
+		).first();
+		if (admin) return Response.redirect(new URL("/", c.req.url).toString(), 302);
+	}
+
 	if (!isPublicAsset(pathname)) return next();
 	return c.env.ASSETS.fetch(c.req.raw);
 }
