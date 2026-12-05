@@ -4,9 +4,7 @@ import { mountUserMenu } from "./user-menu.js";
 import { listFiles, deleteFile, uploadFile as uploadFileRequest } from "../api/file-api.js";
 import {
 	createShare,
-	getShareInfo,
 	revokeShare,
-	downloadSharedFile as downloadSharedBlob,
 } from "../api/share-api.js";
 
 const $ = (selector) => document.querySelector(selector);
@@ -14,8 +12,6 @@ const $ = (selector) => document.querySelector(selector);
 const state = {
 	user: null,
 	files: [],
-	token: null,
-	shareInfo: null,
 	uploadFile: null,
 	// 服务端配置的单文件上限，拿到 /api/config 后覆盖
 	maxUploadBytes: 100 * 1024 * 1024,
@@ -23,7 +19,7 @@ const state = {
 };
 
 // 登录页/注册页是独立页面，这里只负责把未登录用户送过去
-function loginUrl(next = location.pathname + location.hash) {
+function loginUrl(next = location.pathname) {
 	return `/login?next=${encodeURIComponent(next)}`;
 }
 
@@ -103,28 +99,13 @@ function renderAccount() {
 	}
 }
 
-function showOnly(id) {
-	["appView", "shareView"].forEach((name) => {
-		$("#" + name).classList.toggle("hidden", name !== id);
-	});
-}
-
-async function showAppView() {
-	showOnly("appView");
-	await loadFiles();
-}
-
 async function route() {
-	const match = location.hash.match(/^#\/s\/([A-Za-z0-9_-]+)$/);
-	if (match) {
-		state.token = match[1];
-		await showShareView();
-		return;
+	if (state.user) {
+		$("#appView").classList.remove("hidden");
+		await loadFiles();
+	} else {
+		goLogin();
 	}
-	state.token = null;
-	state.shareInfo = null;
-	if (state.user) await showAppView();
-	else goLogin();
 }
 
 async function loadFiles() {
@@ -252,74 +233,6 @@ async function uploadSelectedFile() {
 	}
 }
 
-async function showShareView() {
-	if (!state.token) return;
-	showOnly("shareView");
-	const card = $("#shareCard");
-	card.innerHTML = `<div class="muted">正在读取分享信息…</div>`;
-	try {
-		state.shareInfo = await getShareInfo(state.token);
-		renderShareCard();
-	} catch (error) {
-		if (error.status === 401 && !state.user) {
-			// 需要登录才能访问的分享链接，登录后回到这个分享页
-			goLogin(`/${location.hash}`);
-			return;
-		}
-		card.innerHTML = `
-			<div class="share-icon">!</div>
-			<h1>无法访问</h1>
-			<p class="share-error">${escapeHtml(error.message)}</p>
-			<button type="button" class="btn" id="backHome">返回首页</button>
-		`;
-	}
-}
-
-function renderShareCard() {
-	const { file, share } = state.shareInfo;
-	const remaining = share.max_downloads ? share.max_downloads - share.downloads : null;
-	$("#shareCard").innerHTML = `
-		<div class="share-icon">⇩</div>
-		<h1>${escapeHtml(file.name)}</h1>
-		<p class="muted">${formatSize(file.size)} · ${escapeHtml(file.mime)}</p>
-		<div class="share-facts">
-			<span>${share.expires_at ? formatRemaining(share.expires_at) : "永不过期"}</span>
-			<span>${remaining === null ? "下载次数不限" : `剩余 ${Math.max(remaining, 0)} 次下载`}</span>
-			<span>${share.require_login ? "需登录" : "可匿名下载"}</span>
-		</div>
-		${share.password_required ? `
-			<label class="share-password">
-				<span>访问密码</span>
-				<input id="downloadPassword" type="password" placeholder="请输入分享密码" />
-			</label>` : ""}
-		<button type="button" id="downloadBtn" class="btn primary">下载文件</button>
-	`;
-}
-
-async function downloadSharedFile() {
-	const button = $("#downloadBtn");
-	button.disabled = true;
-	button.textContent = "准备下载…";
-	try {
-		const password = $("#downloadPassword")?.value ?? "";
-		const { blob } = await downloadSharedBlob(state.token, password);
-		const url = URL.createObjectURL(blob);
-		const link = document.createElement("a");
-		link.href = url;
-		link.download = state.shareInfo.file.name;
-		document.body.appendChild(link);
-		link.click();
-		link.remove();
-		setTimeout(() => URL.revokeObjectURL(url), 1000);
-		toast("下载已开始", "success");
-	} catch (error) {
-		toast(error.message, "error");
-	} finally {
-		button.disabled = false;
-		button.textContent = "下载文件";
-	}
-}
-
 // 把服务端配置的上限渲染到上传区说明
 function renderUploadLimit() {
 	const el = $("#uploadLimit");
@@ -327,6 +240,12 @@ function renderUploadLimit() {
 }
 
 async function boot() {
+	// 兼容旧分享链接 /#/s/<token>：换成独立的 /share/<token> 页面
+	const legacy = location.hash.match(/^#\/s\/([A-Za-z0-9_-]+)$/);
+	if (legacy) {
+		location.replace(`/share/${legacy[1]}`);
+		return;
+	}
 	try {
 		const data = await getMe();
 		state.user = data.user;
@@ -351,12 +270,6 @@ async function boot() {
 
 document.addEventListener("click", async (event) => {
 	const target = event.target;
-
-	if (target.closest("#backHome")) {
-		location.hash = "";
-		await route();
-		return;
-	}
 
 	const copyButton = target.closest("[data-copy], [data-copy-value]");
 	if (copyButton) {
@@ -429,11 +342,5 @@ fileInput.addEventListener("change", () => {
 });
 
 $("#uploadBtn").addEventListener("click", uploadSelectedFile);
-
-document.addEventListener("click", (event) => {
-	if (event.target.closest("#downloadBtn")) downloadSharedFile();
-});
-
-window.addEventListener("hashchange", route);
 
 boot();

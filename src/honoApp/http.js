@@ -60,7 +60,7 @@ export function publicFile(row) {
 export function publicShare(row, origin) {
 	return {
 		token: row.token,
-		url: `${origin}/#/s/${row.token}`,
+		url: `${origin}/share/${row.token}`,
 		file_id: row.file_id,
 		expires_at: row.expires_at,
 		max_downloads: row.max_downloads,

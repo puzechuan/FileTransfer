@@ -156,7 +156,7 @@ describe("闪传系统 API", () => {
 			requireLogin: true,
 			password: "share-pass",
 		});
-		expect(share.url).toContain(`/#/s/${share.token}`);
+		expect(share.url).toContain(`/share/${share.token}`);
 		expect(share.password_required).toBe(true);
 
 		// 未登录不能读取需要登录的分享
@@ -267,6 +267,32 @@ describe("闪传系统 API", () => {
 
 		const again = await initializeAdmin(`admin2_${crypto.randomUUID().slice(0, 8)}`);
 		expect(again.response.status).toBe(409);
+	});
+
+	it("分享页独立为 /share/<token>", async () => {
+		const { cookie } = await register(`share_${crypto.randomUUID().slice(0, 8)}`);
+		const file = await uploadFile(cookie, "share page content");
+		const share = await createShare(cookie, file.id, {
+			expiresIn: 3600,
+			maxDownloads: 5,
+			requireLogin: false,
+		});
+
+		const page = await SELF.fetch(`http://example.com/share/${share.token}`);
+		expect(page.status).toBe(200);
+		expect(page.headers.get("content-type")).toContain("text/html");
+		expect(await page.text()).toContain("/js/share.js");
+
+		// 不带 token 的 /share 也能打开页面，由前端提示链接不完整
+		const noToken = await SELF.fetch("http://example.com/share");
+		expect(noToken.status).toBe(200);
+		expect(noToken.headers.get("content-type")).toContain("text/html");
+
+		// 页面本身公开可访问，不需要登录
+		const anonymousPage = await SELF.fetch(
+			`http://example.com/share/${share.token}`,
+		);
+		expect(anonymousPage.status).toBe(200);
 	});
 
 	it("用户可以修改自己的密码", async () => {

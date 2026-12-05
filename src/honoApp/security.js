@@ -34,6 +34,8 @@ export const PAGE_ASSETS = new Map([
 	["/forgot.html", "/html/forgot.html"],
 	["/console", "/html/console.html"],
 	["/console.html", "/html/console.html"],
+	["/share", "/html/share.html"],
+	["/share.html", "/html/share.html"],
 	["/init", "/html/init.html"],
 	["/init.html", "/html/init.html"],
 ]);
@@ -60,10 +62,14 @@ export function isPublicAsset(pathname) {
 	return PUBLIC_ASSET_ROUTES.some((pattern) => pattern.test(pathname));
 }
 
+// 分享链接使用 /share/<token>，token 放在路径上，静态页与接口都更直观
+const SHARE_PAGE_PATTERN = /^\/share\/[A-Za-z0-9_-]+\/?$/;
+
 // 解析请求路径对应的静态资源路径；非白名单资源返回 null。
 export function resolveAssetPath(pathname) {
 	const page = PAGE_ASSETS.get(pathname);
 	if (page) return page;
+	if (SHARE_PAGE_PATTERN.test(pathname)) return "/html/share.html";
 	return isPublicAsset(pathname) ? pathname : null;
 }
 

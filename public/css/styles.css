@@ -55,6 +55,7 @@ body {
 }
 
 .brand { display: flex; align-items: center; gap: 12px; }
+.brand-link { display: flex; align-items: center; gap: 12px; color: inherit; text-decoration: none; }
 .brand-mark {
 	width: 44px;
 	height: 44px;
@@ -326,6 +327,10 @@ input[readonly] { background: #fff; color: var(--muted); }
 .share-facts { display: flex; flex-wrap: wrap; gap: 10px; margin: 18px 0; }
 .share-facts span { font-size: 12px; background: var(--surface-soft); border: 1px solid var(--border); padding: 6px 12px; border-radius: 999px; color: var(--muted); }
 .share-password { margin: 18px 0 0; }
+/* 分享页卡片里的按钮/链接排布：主按钮下方留白，并排按钮之间留间距 */
+.share-card > .btn { margin-top: 6px; }
+.share-card > .btn + .btn { margin-left: 8px; }
+.share-card > .fine-print { margin-top: 14px; }
 .share-error { color: var(--text); font-size: 14px; font-weight: 600; }
 
 .toast {
