@@ -101,15 +101,55 @@ export function upload(path, file, { headers = {}, onProgress } = {}) {
 
 /**
  * 下载二进制文件。返回 { blob, headers }。
+ * 传了 onProgress 时改用 XHR，以便拿到下载进度：onProgress(fraction, loaded, total)，
+ * 服务端没给 Content-Length 时 fraction 为 null。
  */
-export async function download(path, { headers = {} } = {}) {
-	const response = await fetch(path, {
-		credentials: "same-origin",
-		headers,
-	});
-	if (!response.ok) {
-		const data = await readJson(response);
-		throw toApiError(response, data);
+export async function download(path, { headers = {}, onProgress } = {}) {
+	if (!onProgress) {
+		const response = await fetch(path, {
+			credentials: "same-origin",
+			headers,
+		});
+		if (!response.ok) {
+			const data = await readJson(response);
+			throw toApiError(response, data);
+		}
+		return { blob: await response.blob(), headers: response.headers };
 	}
-	return { blob: await response.blob(), headers: response.headers };
+
+	return new Promise((resolve, reject) => {
+		const xhr = new XMLHttpRequest();
+		xhr.open("GET", path);
+		xhr.responseType = "blob";
+		xhr.withCredentials = true;
+		for (const [key, value] of Object.entries(headers)) {
+			xhr.setRequestHeader(key, value);
+		}
+
+		xhr.onprogress = (event) => {
+			const total =
+				event.lengthComputable && event.total > 0
+					? event.total
+					: Number(xhr.getResponseHeader("content-length")) || 0;
+			onProgress(total > 0 ? Math.min(event.loaded / total, 1) : null, event.loaded, total);
+		};
+
+		xhr.onerror = () => reject(new ApiError("网络错误，下载失败", 0));
+		xhr.onload = async () => {
+			if (xhr.status < 200 || xhr.status >= 300) {
+				let data = {};
+				try {
+					// responseType 为 blob，错误响应体会被包成 Blob，需要读成文本再解析
+					data = JSON.parse(await xhr.response.text());
+				} catch {
+					/* 非 JSON 错误体 */
+				}
+				reject(new ApiError(data?.error || `下载失败 (${xhr.status})`, xhr.status, data));
+				return;
+			}
+			resolve({ blob: xhr.response, headers: xhr.getAllResponseHeaders() });
+		};
+
+		xhr.send();
+	});
 }

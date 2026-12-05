@@ -127,17 +127,44 @@ function renderShare() {
 				<input id="downloadPassword" type="password" placeholder="请输入分享密码" />
 			</label>` : ""}
 		<button type="button" id="downloadBtn" class="btn primary block">下载文件</button>
+		<div id="downloadProgress" class="progress-wrap hidden">
+			<div class="progress"><div id="downloadBar" class="progress-bar"></div></div>
+			<span id="downloadText" class="muted">下载中…</span>
+		</div>
 		<p class="fine-print"><a class="link" href="/">也去闪传传个文件</a></p>
 	`;
 }
 
 async function downloadFile() {
 	const button = $("#downloadBtn");
+	const progressWrap = $("#downloadProgress");
+	const bar = $("#downloadBar");
+	const text = $("#downloadText");
+
 	button.disabled = true;
 	button.textContent = "准备下载…";
+	progressWrap.classList.remove("hidden");
+	bar.style.width = "0%";
+	text.textContent = "正在连接…";
+
 	try {
 		const password = $("#downloadPassword")?.value ?? "";
-		const { blob } = await downloadSharedFile(state.token, password);
+		const { blob } = await downloadSharedFile(state.token, password, {
+			onProgress: (fraction, loaded, total) => {
+				if (fraction === null || !total) {
+					// 服务端没给长度时只能显示已下载量
+					text.textContent = `已下载 ${formatSize(loaded)}`;
+					return;
+				}
+				const percent = Math.min(Math.round(fraction * 100), 100);
+				bar.style.width = `${percent}%`;
+				text.textContent = `下载中… ${percent}% · ${formatSize(loaded)} / ${formatSize(total)}`;
+			},
+		});
+
+		bar.style.width = "100%";
+		text.textContent = `已下载 ${formatSize(blob.size)}，正在保存…`;
+
 		const url = URL.createObjectURL(blob);
 		const link = document.createElement("a");
 		link.href = url;
@@ -148,6 +175,8 @@ async function downloadFile() {
 		setTimeout(() => URL.revokeObjectURL(url), 1000);
 		toast("下载已开始", "success");
 	} catch (error) {
+		progressWrap.classList.add("hidden");
+		bar.style.width = "0%";
 		if (error.status === 401) {
 			// 登录状态失效或链接要求登录：带上当前分享地址去登录
 			location.href = loginUrl();

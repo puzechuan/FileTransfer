@@ -19,8 +19,11 @@ export function revokeShare(token) {
 	});
 }
 
-export function downloadSharedFile(token, password = "") {
+export function downloadSharedFile(token, password = "", { onProgress } = {}) {
 	const headers = {};
 	if (password) headers["x-share-password"] = encodeURIComponent(password);
-	return download(`/api/shares/${encodeURIComponent(token)}/download`, { headers });
+	return download(`/api/shares/${encodeURIComponent(token)}/download`, {
+		headers,
+		onProgress,
+	});
 }
