@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="zh-CN">
+	<head>
+		<meta charset="UTF-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+		<meta name="theme-color" content="#f5f7ff" />
+		<title>管理控制台 · 闪传</title>
+		<link rel="stylesheet" href="/styles.css" />
+		<link rel="stylesheet" href="/console.css" />
+	</head>
+	<body>
+		<div class="backdrop" aria-hidden="true"></div>
+
+		<header class="topbar">
+			<div class="brand">
+				<span class="brand-mark">⚡</span>
+				<div>
+					<strong>闪传</strong>
+					<small>管理控制台</small>
+				</div>
+			</div>
+			<div class="account" id="account"></div>
+		</header>
+
+		<main class="container console">
+			<div class="intro">
+				<h1>管理控制台</h1>
+				<p class="muted" id="welcome">管理你的文件和分享链接。</p>
+			</div>
+
+			<section id="loginRequired" class="card hidden">
+				<h2>请先登录</h2>
+				<p class="muted">管理控制台需要登录后使用。</p>
+				<a class="btn primary" href="/">前往登录</a>
+			</section>
+
+			<div id="consoleApp" class="hidden">
+				<div class="tabs console-tabs">
+					<button type="button" class="tab active" data-tab="files">文件与分享</button>
+					<button type="button" class="tab" data-tab="security">账户安全</button>
+					<button type="button" class="tab admin-only hidden" data-tab="users">用户管理</button>
+					<button type="button" class="tab admin-only hidden" data-tab="settings">注册设置</button>
+				</div>
+
+				<section id="tab-files" class="card panel">
+					<div class="card-title">
+						<h2>我的文件</h2>
+						<button type="button" class="btn ghost" id="refreshFiles">刷新</button>
+					</div>
+					<div id="fileRows" class="console-list"></div>
+				</section>
+
+				<section id="tab-security" class="card panel hidden">
+					<h2>修改密码</h2>
+					<p class="muted">修改后请使用新密码登录；当前会话仍然有效。</p>
+					<form id="passwordForm" class="console-form">
+						<label>
+							<span>当前密码</span>
+							<input id="currentPassword" type="password" autocomplete="current-password" required />
+						</label>
+						<label>
+							<span>新密码</span>
+							<input id="newPassword" type="password" autocomplete="new-password" placeholder="至少 8 位" required />
+						</label>
+						<label>
+							<span>确认新密码</span>
+							<input id="confirmPassword" type="password" autocomplete="new-password" required />
+						</label>
+						<button type="submit" class="btn primary">保存新密码</button>
+					</form>
+				</section>
+
+				<section id="tab-users" class="card panel admin-only hidden">
+					<div class="card-title">
+						<h2>注册用户</h2>
+						<button type="button" class="btn ghost" id="refreshUsers">刷新</button>
+					</div>
+					<div id="userRows" class="console-list"></div>
+				</section>
+
+				<section id="tab-settings" class="card panel admin-only hidden">
+					<h2>注册开关</h2>
+					<p class="muted">关闭后，即使持有邀请码也无法注册新账号。</p>
+					<label class="switch-row">
+						<input id="registrationEnabled" type="checkbox" />
+						<span>允许新用户注册</span>
+					</label>
+					<button type="button" class="btn primary" id="saveRegistration">保存设置</button>
+				</section>
+			</div>
+		</main>
+
+		<div id="toast" class="toast hidden" role="status"></div>
+		<script type="module" src="/console.js"></script>
+	</body>
+</html>

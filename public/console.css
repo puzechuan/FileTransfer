@@ -1,0 +1,82 @@
+.console { max-width: 1040px; }
+
+.console-tabs { max-width: 520px; margin-bottom: 22px; }
+
+.panel { margin-bottom: 22px; }
+
+.console-list { display: flex; flex-direction: column; gap: 12px; }
+
+.console-item {
+	border: 1px solid var(--border);
+	border-radius: 12px;
+	background: var(--surface-soft);
+	padding: 14px;
+}
+
+.console-row {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+}
+
+.console-title { font-weight: 600; word-break: break-all; }
+.console-meta { font-size: 12px; color: var(--muted); margin-top: 5px; }
+.console-actions { display: flex; gap: 6px; flex-shrink: 0; }
+.console-actions .btn { padding: 6px 10px; font-size: 12px; }
+
+.console-shares {
+	border-top: 1px dashed var(--border);
+	margin-top: 12px;
+	padding-top: 10px;
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+}
+
+.console-share {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	font-size: 12px;
+}
+
+.console-share code {
+	flex: 1;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	background: #fff;
+	border: 1px solid var(--border);
+	border-radius: 6px;
+	padding: 6px 8px;
+}
+
+.role-badge {
+	display: inline-block;
+	font-size: 11px;
+	padding: 2px 8px;
+	border-radius: 999px;
+	background: var(--accent-soft);
+	color: var(--accent);
+	margin-left: 8px;
+}
+
+.role-badge.admin { background: #fff3d6; color: #9a6700; }
+
+.console-form { max-width: 420px; margin-top: 20px; }
+.console-form label { display: block; margin-bottom: 16px; }
+.console-form label > span { display: block; font-size: 13px; font-weight: 600; margin-bottom: 7px; }
+
+.switch-row {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	margin: 20px 0;
+	font-size: 14px;
+	font-weight: 600;
+}
+.switch-row input { width: 18px; height: 18px; accent-color: var(--accent); }
+
+.console a { color: var(--accent); }

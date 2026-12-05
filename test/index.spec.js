@@ -1,6 +1,8 @@
 import { SELF } from "cloudflare:test";
 import { describe, expect, it } from "vitest";
 
+let adminCookie;
+
 function sessionCookie(response) {
 	const raw = response.headers.get("set-cookie");
 	if (!raw) throw new Error("响应缺少 set-cookie");
@@ -52,6 +54,10 @@ describe("闪传系统 API", () => {
 		expect(index.status).toBe(200);
 		expect(index.headers.get("content-type")).toContain("text/html");
 
+		const consolePage = await SELF.fetch("http://example.com/console");
+		expect(consolePage.status).toBe(200);
+		expect(consolePage.headers.get("content-type")).toContain("text/html");
+
 		const module = await SELF.fetch("http://example.com/api/user-api.js");
 		expect(module.status).toBe(200);
 		expect(module.headers.get("content-type")).toContain("text/javascript");
@@ -71,6 +77,8 @@ describe("闪传系统 API", () => {
 	it("注册登录后可上传文件，分享链接支持密码、登录要求与下载次数", async () => {
 		const { cookie, body } = await register(`alice_${crypto.randomUUID().slice(0, 8)}`);
 		expect(body.user.username).toMatch(/^alice_/);
+		expect(body.user.is_admin).toBe(true);
+		adminCookie = cookie;
 
 		const file = await uploadFile(cookie, "hello from R2");
 		expect(file.name).toBe("hello.txt");
@@ -141,5 +149,87 @@ describe("闪传系统 API", () => {
 
 		const afterDelete = await SELF.fetch(`http://example.com/api/shares/${share.token}/download`);
 		expect(afterDelete.status).toBe(410);
+	});
+
+	it("用户可以修改自己的密码", async () => {
+		const { cookie, body } = await register(`charlie_${crypto.randomUUID().slice(0, 8)}`);
+		const changed = await SELF.fetch("http://example.com/api/me/password", {
+			method: "POST",
+			headers: { cookie, "content-type": "application/json" },
+			body: JSON.stringify({
+				currentPassword: "correct-horse-battery",
+				newPassword: "new-password-123",
+			}),
+		});
+		expect(changed.status).toBe(200);
+
+		const oldLogin = await SELF.fetch("http://example.com/api/login", {
+			method: "POST",
+			headers: { "content-type": "application/json" },
+			body: JSON.stringify({
+				username: body.user.username,
+				password: "correct-horse-battery",
+			}),
+		});
+		expect(oldLogin.status).toBe(401);
+
+		const newLogin = await SELF.fetch("http://example.com/api/login", {
+			method: "POST",
+			headers: { "content-type": "application/json" },
+			body: JSON.stringify({
+				username: body.user.username,
+				password: "new-password-123",
+			}),
+		});
+		expect(newLogin.status).toBe(200);
+	});
+
+	it("管理员可以管理用户、角色和注册开关", async () => {
+		expect(adminCookie).toBeTruthy();
+
+		const usersResponse = await SELF.fetch("http://example.com/api/admin/users", {
+			headers: { cookie: adminCookie },
+		});
+		expect(usersResponse.status).toBe(200);
+		const { users } = await usersResponse.json();
+		expect(users.some((user) => user.is_admin)).toBe(true);
+
+		const normal = await register(`dave_${crypto.randomUUID().slice(0, 8)}`);
+		expect(normal.body.user.is_admin).toBe(false);
+		const forbidden = await SELF.fetch("http://example.com/api/admin/users", {
+			headers: { cookie: normal.cookie },
+		});
+		expect(forbidden.status).toBe(403);
+
+		const off = await SELF.fetch("http://example.com/api/admin/settings/registration", {
+			method: "PUT",
+			headers: { cookie: adminCookie, "content-type": "application/json" },
+			body: JSON.stringify({ enabled: false }),
+		});
+		expect(off.status).toBe(200);
+		const blockedRegister = await SELF.fetch("http://example.com/api/register", {
+			method: "POST",
+			headers: { "content-type": "application/json" },
+			body: JSON.stringify({
+				username: `blocked_${crypto.randomUUID().slice(0, 8)}`,
+				password: "correct-horse-battery",
+				inviteCode: "file-transfer-dev",
+			}),
+		});
+		expect(blockedRegister.status).toBe(403);
+
+		const on = await SELF.fetch("http://example.com/api/admin/settings/registration", {
+			method: "PUT",
+			headers: { cookie: adminCookie, "content-type": "application/json" },
+			body: JSON.stringify({ enabled: true }),
+		});
+		expect(on.status).toBe(200);
+
+		const promoted = await SELF.fetch(`http://example.com/api/admin/users/${normal.body.user.id}`, {
+			method: "PATCH",
+			headers: { cookie: adminCookie, "content-type": "application/json" },
+			body: JSON.stringify({ isAdmin: true }),
+		});
+		expect(promoted.status).toBe(200);
 	});
 });

@@ -28,7 +28,12 @@ export function contentDisposition(name) {
 }
 
 export function publicUser(row) {
-	return { id: row.id, username: row.username, created_at: row.created_at };
+	return {
+		id: row.id,
+		username: row.username,
+		created_at: row.created_at,
+		is_admin: Boolean(row.is_admin),
+	};
 }
 
 export function publicFile(row) {

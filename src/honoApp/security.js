@@ -23,6 +23,10 @@ export const PUBLIC_ASSET_ROUTES = [
 	/^\/index\.html$/,
 	/^\/styles\.css$/,
 	/^\/app\.js$/,
+	/^\/console$/,
+	/^\/console\.html$/,
+	/^\/console\.js$/,
+	/^\/console\.css$/,
 	/^\/api\/[A-Za-z0-9_-]+\.js$/,
 ];
 
@@ -93,6 +97,18 @@ export async function accessPolicy(c, next) {
 
 	const userId = await getSessionUserId(c);
 	if (!userId) return fail(c, 401, "请先登录");
+	c.set("userId", userId);
+	await next();
+}
+
+// 管理员权限策略：在 accessPolicy 之后使用，校验当前用户是否具备管理员角色。
+export async function requireAdmin(c, next) {
+	const userId = await getSessionUserId(c);
+	if (!userId) return fail(c, 401, "请先登录");
+	const user = await c.env.DB.prepare("SELECT is_admin FROM users WHERE id = ?")
+		.bind(userId)
+		.first();
+	if (!user || !user.is_admin) return fail(c, 403, "需要管理员权限");
 	c.set("userId", userId);
 	await next();
 }

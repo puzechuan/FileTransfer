@@ -20,6 +20,13 @@ export function register({ username, password, inviteCode }) {
 	});
 }
 
+export function changePassword({ currentPassword, newPassword }) {
+	return request("/api/me/password", {
+		method: "POST",
+		body: { currentPassword, newPassword },
+	});
+}
+
 export function logout() {
 	return request("/api/logout", { method: "POST" });
 }
