@@ -260,6 +260,3 @@ input[readonly] { background: #fff; color: var(--muted); }
 /* 黑白主题下用填充/描边区分状态 */
 .toast.success { background: var(--accent); color: #fff; border: 1px solid var(--accent); }
 .toast.error { background: #fff; color: var(--text); border: 1px solid var(--accent); }
-
-.fine-print a { color: var(--text); text-decoration: none; border-bottom: 1px solid var(--text); }
-.fine-print a:hover { opacity: 0.7; }
