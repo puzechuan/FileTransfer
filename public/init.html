@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="zh-CN">
+	<head>
+		<meta charset="UTF-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+		<meta name="theme-color" content="#f5f7ff" />
+		<title>初始化管理员 · 闪传</title>
+		<link rel="stylesheet" href="/styles.css" />
+	</head>
+	<body>
+		<div class="backdrop" aria-hidden="true"></div>
+
+		<header class="topbar">
+			<div class="brand">
+				<span class="brand-mark">⚡</span>
+				<div>
+					<strong>闪传</strong>
+					<small>管理员初始化</small>
+				</div>
+			</div>
+			<div class="account"><a class="btn ghost" href="/">返回首页</a></div>
+		</header>
+
+		<main class="container">
+			<section class="auth-wrap">
+				<div class="auth-card card">
+					<h1>初始化管理员账号</h1>
+					<p class="muted">仅在系统首次部署时需要。创建后该账号将拥有完整管理权限。</p>
+
+					<div id="initNotice" class="notice hidden"></div>
+
+					<form id="initForm" autocomplete="off">
+						<label>
+							<span>管理员用户名</span>
+							<input id="username" name="username" placeholder="3-32 位字母、数字、_ 或 -" required />
+						</label>
+						<label>
+							<span>密码</span>
+							<input id="password" name="password" type="password" placeholder="至少 8 位" required />
+						</label>
+						<label>
+							<span>确认密码</span>
+							<input id="confirmPassword" name="confirmPassword" type="password" required />
+						</label>
+						<label>
+							<span>管理员注册密钥</span>
+							<input id="adminKey" name="adminKey" type="password" placeholder="请输入部署时配置的管理员密钥" required />
+						</label>
+						<button id="initSubmit" type="submit" class="btn primary block">创建管理员</button>
+					</form>
+
+					<div id="successPanel" class="result-card hidden">
+						<div class="result-head"><span class="success-dot">✓</span><strong>管理员账号已创建</strong></div>
+						<p class="muted">现在可以进入控制台管理用户和注册策略。</p>
+						<a class="btn primary" href="/console">进入控制台</a>
+					</div>
+
+					<p class="fine-print">如果系统已经初始化过管理员，此页面将拒绝再次创建。</p>
+				</div>
+			</section>
+		</main>
+
+		<div id="toast" class="toast hidden" role="status"></div>
+		<script type="module" src="/init.js"></script>
+	</body>
+</html>

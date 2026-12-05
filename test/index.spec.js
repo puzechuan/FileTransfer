@@ -1,4 +1,4 @@
-import { SELF } from "cloudflare:test";
+import { SELF, env } from "cloudflare:test";
 import { describe, expect, it } from "vitest";
 
 let adminCookie;
@@ -21,6 +21,19 @@ async function register(username) {
 	});
 	expect(response.status).toBe(201);
 	return { cookie: sessionCookie(response), body: await response.json() };
+}
+
+async function initializeAdmin(username, adminKey = env.TEST_ADMIN_KEY) {
+	const response = await SELF.fetch("http://example.com/api/init", {
+		method: "POST",
+		headers: { "content-type": "application/json" },
+		body: JSON.stringify({
+			username,
+			password: "admin-password-123",
+			adminKey,
+		}),
+	});
+	return { response, body: await response.json().catch(() => ({})) };
 }
 
 async function uploadFile(cookie, text, name = "hello.txt") {
@@ -58,6 +71,10 @@ describe("闪传系统 API", () => {
 		expect(consolePage.status).toBe(200);
 		expect(consolePage.headers.get("content-type")).toContain("text/html");
 
+		const initPage = await SELF.fetch("http://example.com/init");
+		expect(initPage.status).toBe(200);
+		expect(initPage.headers.get("content-type")).toContain("text/html");
+
 		const module = await SELF.fetch("http://example.com/api/user-api.js");
 		expect(module.status).toBe(200);
 		expect(module.headers.get("content-type")).toContain("text/javascript");
@@ -77,8 +94,7 @@ describe("闪传系统 API", () => {
 	it("注册登录后可上传文件，分享链接支持密码、登录要求与下载次数", async () => {
 		const { cookie, body } = await register(`alice_${crypto.randomUUID().slice(0, 8)}`);
 		expect(body.user.username).toMatch(/^alice_/);
-		expect(body.user.is_admin).toBe(true);
-		adminCookie = cookie;
+		expect(body.user.is_admin).toBe(false);
 
 		const file = await uploadFile(cookie, "hello from R2");
 		expect(file.name).toBe("hello.txt");
@@ -149,6 +165,22 @@ describe("闪传系统 API", () => {
 
 		const afterDelete = await SELF.fetch(`http://example.com/api/shares/${share.token}/download`);
 		expect(afterDelete.status).toBe(410);
+	});
+
+	it("初始化管理员需要正确密钥且只能初始化一次", async () => {
+		const wrong = await initializeAdmin(
+			`badadmin_${crypto.randomUUID().slice(0, 8)}`,
+			"wrong-key",
+		);
+		expect(wrong.response.status).toBe(403);
+
+		const created = await initializeAdmin(`admin_${crypto.randomUUID().slice(0, 8)}`);
+		expect(created.response.status).toBe(201);
+		expect(created.body.user.is_admin).toBe(true);
+		adminCookie = sessionCookie(created.response);
+
+		const again = await initializeAdmin(`admin2_${crypto.randomUUID().slice(0, 8)}`);
+		expect(again.response.status).toBe(409);
 	});
 
 	it("用户可以修改自己的密码", async () => {

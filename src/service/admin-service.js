@@ -1,9 +1,86 @@
 // 管理员服务：用户管理、角色管理、注册开关
 
-import { fail, publicUser, readJson } from "../honoApp/http.js";
-import { requireAdmin } from "../honoApp/security.js";
+import {
+	DEFAULT_PBKDF2_ITERATIONS,
+	constantTimeEqual,
+	hashSecret,
+	sha256Hex,
+} from "../crypto.js";
+import { fail, nowSeconds, publicUser, readJson } from "../honoApp/http.js";
+import { requireAdmin, signIn } from "../honoApp/security.js";
+
+function iterations(env) {
+	const value = Number(env.PASSWORD_ITERATIONS);
+	return Number.isInteger(value) && value >= 1000 && value <= 1000000
+		? value
+		: DEFAULT_PBKDF2_ITERATIONS;
+}
+
+function validUsername(value) {
+	return /^[A-Za-z0-9_-]{3,32}$/.test(value);
+}
 
 export function registerAdminService(api) {
+	// 初始化管理员账号：公开路由，需用 vars 中的管理员注册密钥校验
+	api.post("/init", async (c) => {
+		const { env } = c;
+		if (!env.ADMIN_REGISTRATION_KEY) {
+			return fail(c, 503, "未配置管理员注册密钥");
+		}
+		const body = await readJson(c);
+		if (!body) return fail(c, 400, "请求格式错误");
+		const username = String(body.username ?? "").trim();
+		const password = String(body.password ?? "");
+		const adminKey = String(body.adminKey ?? "");
+
+		if (!validUsername(username)) {
+			return fail(c, 400, "用户名需为 3-32 位字母、数字、下划线或短横线");
+		}
+		if (password.length < 8 || password.length > 128) {
+			return fail(c, 400, "密码长度需在 8-128 位之间");
+		}
+		const providedHash = await sha256Hex(adminKey);
+		if (
+			!constantTimeEqual(
+				new TextEncoder().encode(providedHash),
+				new TextEncoder().encode(env.ADMIN_REGISTRATION_KEY),
+			)
+		) {
+			return fail(c, 403, "管理员密钥错误");
+		}
+
+		const adminCount = await env.DB.prepare(
+			"SELECT COUNT(*) AS count FROM users WHERE is_admin = 1",
+		).first();
+		if (Number(adminCount?.count ?? 0) > 0) {
+			return fail(c, 409, "管理员账号已初始化");
+		}
+		const existing = await env.DB.prepare("SELECT id FROM users WHERE username = ?")
+			.bind(username)
+			.first();
+		if (existing) return fail(c, 409, "用户名已存在");
+
+		const passwordHash = await hashSecret(password, iterations(env));
+		const createdAt = nowSeconds();
+		let result;
+		try {
+			result = await env.DB.prepare(
+				"INSERT INTO users (username, password_hash, created_at, is_admin) VALUES (?, ?, ?, 1)",
+			)
+				.bind(username, passwordHash, createdAt)
+				.run();
+		} catch {
+			return fail(c, 409, "用户名已存在");
+		}
+
+		const userId = Number(result.meta?.last_row_id);
+		await signIn(c, userId);
+		return c.json(
+			{ user: { id: userId, username, created_at: createdAt, is_admin: true } },
+			201,
+		);
+	});
+
 	api.get("/admin/users", requireAdmin, async (c) => {
 		const { results } = await c.env.DB.prepare(
 			"SELECT u.id, u.username, u.created_at, u.is_admin, (SELECT COUNT(*) FROM files f WHERE f.user_id = u.id) AS file_count, (SELECT COUNT(*) FROM shares s WHERE s.user_id = u.id AND s.revoked_at IS NULL) AS share_count FROM users u ORDER BY u.id",

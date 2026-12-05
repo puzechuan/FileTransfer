@@ -9,6 +9,7 @@ const SESSION_MAX_AGE = 7 * 24 * 60 * 60; // 7 天
 // 白名单中的接口无需登录即可访问；其他 /api/* 接口统一要求登录。
 // 分享链接是否必须登录，由 shares.require_login 在 service 层单独判断。
 export const PUBLIC_ROUTES = [
+	{ method: "POST", pattern: /^\/api\/init$/ },
 	{ method: "POST", pattern: /^\/api\/register$/ },
 	{ method: "POST", pattern: /^\/api\/login$/ },
 	{ method: "POST", pattern: /^\/api\/logout$/ },
@@ -27,6 +28,9 @@ export const PUBLIC_ASSET_ROUTES = [
 	/^\/console\.html$/,
 	/^\/console\.js$/,
 	/^\/console\.css$/,
+	/^\/init$/,
+	/^\/init\.html$/,
+	/^\/init\.js$/,
 	/^\/api\/[A-Za-z0-9_-]+\.js$/,
 ];
 

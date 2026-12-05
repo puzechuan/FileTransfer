@@ -54,18 +54,14 @@ export function registerUserService(api) {
 			.first();
 		if (existing) return fail(c, 409, "用户名已存在");
 
-		// 首个注册账号自动成为管理员，后续账号由管理员在控制台管理。
-		const userCount = await env.DB.prepare("SELECT COUNT(*) AS count FROM users").first();
-		const isAdmin = Number(userCount?.count ?? 0) === 0 ? 1 : 0;
-
 		const passwordHash = await hashSecret(password, iterations(env));
 		const createdAt = nowSeconds();
 		let result;
 		try {
 			result = await env.DB.prepare(
-				"INSERT INTO users (username, password_hash, created_at, is_admin) VALUES (?, ?, ?, ?)",
+				"INSERT INTO users (username, password_hash, created_at, is_admin) VALUES (?, ?, ?, 0)",
 			)
-				.bind(username, passwordHash, createdAt, isAdmin)
+				.bind(username, passwordHash, createdAt)
 				.run();
 		} catch {
 			return fail(c, 409, "用户名已存在");
@@ -74,7 +70,7 @@ export function registerUserService(api) {
 		const userId = Number(result.meta?.last_row_id);
 		await signIn(c, userId);
 		return c.json(
-			{ user: { id: userId, username, created_at: createdAt, is_admin: Boolean(isAdmin) } },
+			{ user: { id: userId, username, created_at: createdAt, is_admin: false } },
 			201,
 		);
 	});

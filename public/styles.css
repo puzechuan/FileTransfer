@@ -233,3 +233,6 @@ input[readonly] { background: #fff; color: var(--muted); }
 }
 .toast.error { background: var(--danger); }
 .toast.success { background: var(--success); }
+
+.fine-print a { color: var(--accent); text-decoration: none; }
+.fine-print a:hover { text-decoration: underline; }

@@ -30,6 +30,13 @@ export function constantTimeEqual(a, b) {
 	return diff === 0;
 }
 
+export async function sha256Hex(value) {
+	const digest = await crypto.subtle.digest("SHA-256", encoder.encode(value));
+	return Array.from(new Uint8Array(digest))
+		.map((byte) => byte.toString(16).padStart(2, "0"))
+		.join("");
+}
+
 export async function hashSecret(secret, iterations = DEFAULT_PBKDF2_ITERATIONS) {
 	const salt = crypto.getRandomValues(new Uint8Array(16));
 	const key = await crypto.subtle.importKey(

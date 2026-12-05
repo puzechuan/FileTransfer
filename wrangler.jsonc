@@ -10,6 +10,10 @@
 	"compatibility_flags": [
 		"global_fetch_strictly_public"
 	],
+	"vars": {
+		// 管理员注册密钥的 SHA-256 摘要
+		"ADMIN_REGISTRATION_KEY": "9011cf597fc89e5ba952ee44553a750b47cc3c593ded5f786de5da7c7a6e1fe7"
+	},
 	"assets": {
 		// The path to the directory containing the `index.html` file to be served at `/`
 		"directory": "./public",

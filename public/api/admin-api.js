@@ -1,6 +1,13 @@
 import { request } from "./request.js";
 
-// 管理员服务：用户管理、角色管理、注册开关
+// 管理员服务：初始化、用户管理、角色管理、注册开关
+
+export function initializeAdmin({ username, password, adminKey }) {
+	return request("/api/init", {
+		method: "POST",
+		body: { username, password, adminKey },
+	});
+}
 
 export function listUsers() {
 	return request("/api/admin/users");
