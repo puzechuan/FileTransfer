@@ -1,4 +1,5 @@
-import { getMe, logout, changePassword } from "../api/user-api.js";
+import { getMe, changePassword } from "../api/user-api.js";
+import { mountUserMenu } from "./user-menu.js";
 import { listFiles, deleteFile } from "../api/file-api.js";
 import { createShare, revokeShare } from "../api/share-api.js";
 import {
@@ -75,11 +76,9 @@ async function copyText(text) {
 }
 
 function renderAccount() {
-	$("#account").innerHTML = `
-		<span>你好，<strong>${escapeHtml(state.user.username)}</strong></span>
-		<a class="btn ghost" href="/">上传文件</a>
-		<button type="button" id="logoutBtn" class="btn ghost">退出</button>
-	`;
+	mountUserMenu($("#account"), state.user, {
+		items: [{ label: "上传文件", href: "/" }],
+	});
 }
 
 function switchTab(name) {
@@ -189,16 +188,6 @@ async function loadRegistrationSetting() {
 
 document.addEventListener("click", async (event) => {
 	const target = event.target;
-
-	if (target.closest("#logoutBtn")) {
-		try {
-			await logout();
-		} catch {
-			/* ignore */
-		}
-		location.href = "/";
-		return;
-	}
 
 	const tab = target.closest(".console-tabs .tab");
 	if (tab) {

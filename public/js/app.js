@@ -1,4 +1,5 @@
-import { getMe, logout } from "../api/user-api.js";
+import { getMe } from "../api/user-api.js";
+import { mountUserMenu } from "./user-menu.js";
 import { listFiles, deleteFile, uploadFile as uploadFileRequest } from "../api/file-api.js";
 import {
 	createShare,
@@ -90,11 +91,9 @@ async function copyText(text) {
 function renderAccount() {
 	const el = $("#account");
 	if (state.user) {
-		el.innerHTML = `
-			<span>你好，<strong>${escapeHtml(state.user.username)}</strong></span>
-			<a class="btn ghost" href="/console">控制台</a>
-			<button type="button" id="logoutBtn" class="btn ghost">退出</button>
-		`;
+		mountUserMenu(el, state.user, {
+			items: [{ label: "控制台", href: "/console" }],
+		});
 	} else {
 		el.innerHTML = `<a class="btn ghost" href="/login">登录</a>`;
 	}
@@ -327,19 +326,6 @@ async function boot() {
 
 document.addEventListener("click", async (event) => {
 	const target = event.target;
-
-	if (target.closest("#logoutBtn")) {
-		try {
-			await logout();
-		} catch {
-			/* ignore */
-		}
-		state.user = null;
-		state.files = [];
-		renderAccount();
-		location.replace("/login");
-		return;
-	}
 
 	if (target.closest("#backHome")) {
 		location.hash = "";
