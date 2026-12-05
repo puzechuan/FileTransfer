@@ -149,6 +149,10 @@ input:focus, select:focus {
 input[readonly] { background: #fff; color: var(--muted); }
 
 .btn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 6px;
 	border: 1px solid var(--border);
 	background: var(--surface);
 	color: var(--text);
@@ -156,6 +160,9 @@ input[readonly] { background: #fff; color: var(--muted); }
 	padding: 10px 18px;
 	font-size: 14px;
 	font-weight: 600;
+	line-height: 1.25;
+	text-decoration: none;
+	white-space: nowrap;
 	cursor: pointer;
 	transition: transform 0.12s, background 0.15s, border-color 0.15s, color 0.15s;
 }
@@ -168,7 +175,7 @@ input[readonly] { background: #fff; color: var(--muted); }
 .btn.ghost:hover:not(:disabled) { color: var(--text); border-color: var(--border); }
 .btn.danger { color: var(--text); border-color: var(--border); }
 .btn.danger:hover:not(:disabled) { background: var(--accent); color: #fff; border-color: var(--accent); }
-.btn.block { width: 100%; }
+.btn.block { display: flex; width: 100%; }
 
 .fine-print { font-size: 12px; color: var(--muted); text-align: center; margin: 20px 0 0; line-height: 1.6; }
 
@@ -218,6 +225,9 @@ input[readonly] { background: #fff; color: var(--muted); }
 .link-row { display: flex; gap: 8px; }
 .link-row input { flex: 1; min-width: 0; }
 .result-card .muted { margin: 8px 0 0; }
+/* 面板内“文字 + 按钮”的组合，保证按钮与说明文字之间留出间距 */
+.result-card .btn { margin-top: 14px; }
+.card > p + .btn { margin-top: 14px; }
 
 .file-list { display: flex; flex-direction: column; gap: 12px; max-height: 620px; overflow: auto; padding-right: 2px; }
 .empty { text-align: center; color: var(--muted); padding: 46px 12px; font-size: 14px; }
