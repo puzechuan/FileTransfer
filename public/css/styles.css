@@ -314,8 +314,8 @@ input[readonly] { background: #fff; color: var(--muted); }
 .file-actions { display: flex; gap: 6px; flex-shrink: 0; }
 .file-actions .btn { padding: 6px 11px; font-size: 12px; }
 .share-list { margin-top: 12px; border-top: 1px dashed var(--border); padding-top: 10px; display: flex; flex-direction: column; gap: 8px; }
-.share-row { display: flex; align-items: center; gap: 8px; font-size: 12px; }
-.share-row code { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: #fff; border: 1px solid var(--border); border-radius: var(--radius-xs); padding: 7px 10px; }
+.share-row { display: flex; align-items: center; gap: 8px; font-size: 12px; flex-wrap: wrap; }
+.share-row code { flex: 1 1 120px; min-width: 100px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: #fff; border: 1px solid var(--border); border-radius: var(--radius-xs); padding: 7px 10px; }
 .share-row .btn { padding: 5px 10px; font-size: 12px; }
 .share-state { font-size: 11px; padding: 3px 9px; border-radius: 999px; background: var(--accent); color: #fff; }
 .share-state.dead { background: #fff; color: var(--muted); border: 1px solid var(--border); }

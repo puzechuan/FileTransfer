@@ -160,6 +160,7 @@ function renderFiles() {
 							<span class="share-state ${dead ? "dead" : ""}">${dead ? "已失效" : formatRemaining(share.expires_at)}</span>
 							<span class="muted">${share.downloads}${share.max_downloads ? `/${share.max_downloads}` : ""} 次</span>
 							<button type="button" class="btn" data-copy-value="${escapeHtml(share.url)}">复制</button>
+							<button type="button" class="btn" data-open-share="${escapeHtml(share.url)}" ${dead ? "disabled" : ""}>跳转</button>
 							<button type="button" class="btn danger" data-revoke="${escapeHtml(share.token)}">停用</button>
 						</div>`;
 				})
@@ -364,6 +365,13 @@ document.addEventListener("click", async (event) => {
 			document.getElementById(copyButton.dataset.copy)?.value;
 		await copyText(value);
 		toast("链接已复制", "success");
+		return;
+	}
+
+	// 跳转：在新标签页打开该分享链接的访问页面
+	const openShareButton = target.closest("[data-open-share]");
+	if (openShareButton) {
+		window.open(openShareButton.dataset.openShare, "_blank", "noopener");
 		return;
 	}
 
