@@ -20,12 +20,26 @@ export function formatLimit(bytes) {
 	return `${Number.isInteger(mb) ? mb : mb.toFixed(1)} MB`;
 }
 
+// 注册开关：settings 表未写入或读取失败时按“关闭”处理，避免误开注册
+export async function registrationOpen(env) {
+	if (!env.DB) return false;
+	try {
+		const setting = await env.DB.prepare(
+			"SELECT value FROM settings WHERE key = 'registration_enabled'",
+		).first();
+		return setting?.value === "1";
+	} catch {
+		return false;
+	}
+}
+
 export function registerConfigService(api) {
-	api.get("/config", (c) => {
+	api.get("/config", async (c) => {
 		const bytes = maxUploadBytes(c.env);
 		return c.json({
 			max_upload_bytes: bytes,
 			max_upload_label: formatLimit(bytes),
+			registration_enabled: await registrationOpen(c.env),
 		});
 	});
 }

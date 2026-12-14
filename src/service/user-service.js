@@ -7,6 +7,7 @@ import {
 } from "../crypto.js";
 import { fail, failFromError, nowSeconds, publicUser, readJson } from "../honoApp/http.js";
 import { signIn, signOut } from "../honoApp/security.js";
+import { registrationOpen } from "./config-service.js";
 import {
 	consumeEmailCode,
 	normalizeEmail,
@@ -29,18 +30,6 @@ function validPassword(value) {
 	return typeof value === "string" && value.length >= 8 && value.length <= 128;
 }
 
-async function registrationOpen(env) {
-	if (!env.DB) return false;
-	try {
-		const setting = await env.DB.prepare(
-			"SELECT value FROM settings WHERE key = 'registration_enabled'",
-		).first();
-		return setting?.value === "1";
-	} catch {
-		return false;
-	}
-}
-
 export function registerUserService(api) {
 	// 发送邮箱验证码：注册前验证邮箱归属，忘记密码时也用它
 	api.post("/email-code", async (c) => {
@@ -56,7 +45,7 @@ export function registerUserService(api) {
 		if (!validEmail(email)) return fail(c, 400, "邮箱格式不正确");
 
 		if (purpose === "register") {
-			if (!(await registrationOpen(env))) return fail(c, 403, "注册已关闭");
+			if (!(await registrationOpen(env))) return fail(c, 403, "系统管理员已关闭用户注册");
 			const existing = await env.DB.prepare("SELECT id FROM users WHERE email = ?")
 				.bind(email)
 				.first();
@@ -89,7 +78,7 @@ export function registerUserService(api) {
 
 	api.post("/register", async (c) => {
 		const { env } = c;
-		if (!(await registrationOpen(env))) return fail(c, 403, "注册已关闭");
+		if (!(await registrationOpen(env))) return fail(c, 403, "系统管理员已关闭用户注册");
 
 		const body = await readJson(c);
 		if (!body) return fail(c, 400, "请求格式错误");

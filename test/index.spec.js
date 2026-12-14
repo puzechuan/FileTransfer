@@ -532,3 +532,56 @@ describe("owner download", () => {
 		expect(anonymous.status).toBe(401);
 	});
 });
+
+describe("closed registration", () => {
+	async function setRegistration(enabled) {
+		const response = await SELF.fetch(
+			"http://example.com/api/admin/settings/registration",
+			{
+				method: "PUT",
+				headers: { cookie: adminCookie, "content-type": "application/json" },
+				body: JSON.stringify({ enabled }),
+			},
+		);
+		expect(response.status).toBe(200);
+	}
+
+	it("关闭注册后注册页不可访问，登录页得到关闭提示", async () => {
+		expect(adminCookie).toBeTruthy();
+		await setRegistration(false);
+
+		// /register 与 /register.html 都重定向回登录页，并带上提示标记
+		for (const path of ["/register", "/register.html"]) {
+			const page = await SELF.fetch(`http://example.com${path}`, {
+				redirect: "manual",
+			});
+			expect(page.status).toBe(302);
+			expect(page.headers.get("location")).toBe(
+				"http://example.com/login?register=closed",
+			);
+		}
+
+		const config = await (
+			await SELF.fetch("http://example.com/api/config")
+		).json();
+		expect(config.registration_enabled).toBe(false);
+
+		// 注册关闭时也不允许发注册验证码
+		const codeResponse = await SELF.fetch("http://example.com/api/email-code", {
+			method: "POST",
+			headers: { "content-type": "application/json" },
+			body: JSON.stringify({ email: "closed@example.com", purpose: "register" }),
+		});
+		expect(codeResponse.status).toBe(403);
+		expect((await codeResponse.json()).error).toContain("关闭");
+
+		// 重新开启后注册页恢复可访问
+		await setRegistration(true);
+		const reopened = await SELF.fetch("http://example.com/register");
+		expect(reopened.status).toBe(200);
+		const reopenedConfig = await (
+			await SELF.fetch("http://example.com/api/config")
+		).json();
+		expect(reopenedConfig.registration_enabled).toBe(true);
+	});
+});

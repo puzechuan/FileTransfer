@@ -1,6 +1,7 @@
 // 统一访问策略：会话 Cookie、公开路由白名单、登录校验中间件
 
 import { createSessionToken, verifySessionToken } from "../crypto.js";
+import { registrationOpen } from "../service/config-service.js";
 import { fail } from "./http.js";
 
 const COOKIE_NAME = "ft_session";
@@ -41,6 +42,9 @@ export const PAGE_ASSETS = new Map([
 ]);
 
 const INIT_PAGE_ASSET = "/html/init.html";
+const REGISTER_PAGE_ASSET = "/html/register.html";
+// 注册关闭时被拦截的注册页跳转目标，带上标记供登录页显示提示
+const REGISTER_CLOSED_TARGET = "/login?register=closed";
 
 // 登录后才能访问会跳走的页面：已登录用户不必再看登录/注册/找回密码页
 const AUTH_PAGES = new Set([
@@ -170,6 +174,10 @@ export async function assetPolicy(c, next) {
 		}
 		// 管理员创建完成后，初始化页面不再允许访问
 		if (assetPath === INIT_PAGE_ASSET) return redirectTo(c, "/");
+		// 管理员关闭注册后，注册页本身也不可访问，回到登录页并带上提示标记
+		if (assetPath === REGISTER_PAGE_ASSET && !(await registrationOpen(c.env))) {
+			return redirectTo(c, REGISTER_CLOSED_TARGET);
+		}
 		// 已登录用户访问登录/注册页时直接回到首页
 		if (AUTH_PAGES.has(assetPath) && (await getSessionUserId(c))) {
 			return redirectTo(c, "/");
